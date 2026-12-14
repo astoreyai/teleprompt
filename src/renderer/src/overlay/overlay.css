@@ -31,7 +31,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 6px;
+  padding-right: 20px;
 }
 
 .overlay:hover .overlay__drag {
@@ -42,6 +42,7 @@ body,
   position: absolute;
   inset: 0;
   cursor: move;
+  touch-action: none;
 }
 
 .overlay__mini {
@@ -174,10 +175,33 @@ body,
 
 .overlay__resize {
   position: absolute;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   z-index: 6;
+  touch-action: none;
 }
+
+.overlay__resize--n,
+.overlay__resize--s {
+  left: 20px;
+  right: 20px;
+  width: auto;
+  height: 7px;
+  cursor: ns-resize;
+}
+.overlay__resize--n { top: 0; height: 5px; }
+.overlay__resize--s { bottom: 0; }
+
+.overlay__resize--e,
+.overlay__resize--w {
+  top: 20px;
+  bottom: 20px;
+  width: 7px;
+  height: auto;
+  cursor: ew-resize;
+}
+.overlay__resize--e { right: 0; }
+.overlay__resize--w { left: 0; }
 
 .overlay__resize--se {
   bottom: 0;
@@ -203,7 +227,7 @@ body,
   cursor: nwse-resize;
 }
 
-.overlay:hover .overlay__resize::after {
+.overlay:hover .overlay__resize:is([data-edge="nw"], [data-edge="ne"], [data-edge="sw"], [data-edge="se"])::after {
   content: '';
   position: absolute;
   inset: 4px;

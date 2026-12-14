@@ -239,3 +239,82 @@ test('a second application holding Page Up leaves both clicker keys unarmed', ()
     await expect.poll(async () => (await snapshot(c)).clickerMode).toBe(true)
     await expect(c.locator('.banner-warn')).toHaveCount(0)
   }))
+
+test('fractional scaling preserves overlay size during repeated native drags and allows resizing', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'teleprompt-drag-'))
+  let app = await launch(directory, [resolve('test/fixtures/public/nasa-atom-alaska.srt')], 1.5)
+  try {
+    const controls = await surface(app, 'controls')
+    const overlay = await surface(app, 'overlay')
+    await controls.evaluate(() => window.controlsApi.setOverlayVisible(true))
+    await expect(overlay.locator('.overlay__text')).toContainText('NASA')
+    expect(await overlay.evaluate(() => devicePixelRatio)).toBe(1.5)
+    const overlayId = () => native('search', '--onlyvisible', '--name', 'Teleprompt.*Overlay').split('\n')[0]
+    let id = overlayId()
+    const bounds = () => {
+      const raw = native('getwindowgeometry', '--shell', id)
+      const value = (name: string) => Number(raw.match(new RegExp('^' + name + '=(.*)$', 'm'))?.[1])
+      return { x: value('X'), y: value('Y'), w: value('WIDTH'), h: value('HEIGHT') }
+    }
+    // Synthetic pointer path on an isolated X11 display. Measure the actual window in device pixels.
+    const gesture = (x: number, y: number, steps: number[][]) => {
+      const move = (dx: number, dy: number) =>
+        ['mousemove', String(Math.round(x + dx)), String(Math.round(y + dy)), 'sleep', '0.04']
+      native(...move(0, 0), 'mousedown', '1', ...steps.flatMap(([dx, dy]) => move(dx, dy)), 'mouseup', '1')
+    }
+    const initial = bounds()
+    for (let i = 0; i < 3; i++) {
+      const { x, y, w } = bounds()
+      const sign = i % 2 ? -1 : 1
+      gesture(x + w / 2, y + 16, [[7, 11], [-8, -5], [21, 14], [-3, -2], [14 * sign, 20 * sign]])
+      await expect.poll(() => (bounds().y - y) * sign).toBeGreaterThan(12)
+      expect(Math.abs(bounds().w - initial.w)).toBeLessThanOrEqual(2)
+      expect(Math.abs(bounds().h - initial.h)).toBeLessThanOrEqual(2)
+    }
+    for (const edge of ['se', 'sw', 'ne', 'nw', 'e', 'w', 'n', 's']) {
+      const { x, y, w, h } = bounds()
+      const dx = edge.includes('w') ? 30 : edge.includes('e') ? -30 : 0
+      const dy = edge.includes('n') ? 30 : edge.includes('s') ? -30 : 0
+      gesture(
+        x + (dx > 0 ? 5 : dx < 0 ? w - 5 : w / 2),
+        y + (dy > 0 ? 5 : dy < 0 ? h - 5 : h / 2),
+        [[dx, dy]],
+      )
+      await expect.poll(() => {
+        const next = bounds()
+        return Math.max(
+          Math.abs(next.w - w + Math.abs(dx)),
+          Math.abs(next.h - h + Math.abs(dy)),
+          Math.abs(next.x - x - Math.max(dx, 0)),
+          Math.abs(next.y - y - Math.max(dy, 0)),
+        )
+      }, { message: 'resize ' + edge }).toBeLessThanOrEqual(3)
+    }
+    // A top-left drag beyond minimum size must leave the opposite corner fixed.
+    const rect = bounds()
+    gesture(rect.x + 5, rect.y + 5, [[rect.w - 12, rect.h - 12]])
+    await expect.poll(() => {
+      const next = bounds()
+      return Math.max(
+        Math.abs(next.w - 300), Math.abs(next.h - 120),
+        Math.abs(next.x + next.w - rect.x - rect.w),
+        Math.abs(next.y + next.h - rect.y - rect.h),
+      )
+    }).toBeLessThanOrEqual(3)
+    const saved = (await snapshot(controls)).overlayBounds
+    expect(Math.abs(saved.width * 1.5 - bounds().w)).toBeLessThanOrEqual(2)
+    expect(Math.abs(saved.height * 1.5 - bounds().h)).toBeLessThanOrEqual(2)
+    const beforeRestart = bounds()
+    await stop(app)
+    app = await launch(directory, [], 1.5)
+    const reopened = await surface(app, 'controls')
+    expect((await snapshot(reopened)).overlayBounds).toEqual(saved)
+    await reopened.evaluate(() => window.controlsApi.setOverlayVisible(true))
+    await surface(app, 'overlay')
+    id = overlayId()
+    expect(bounds()).toEqual(beforeRestart)
+  } finally {
+    await stop(app)
+    await rm(directory, { recursive: true, force: true })
+  }
+})

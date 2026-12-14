@@ -10,13 +10,14 @@ import { shouldRenderMarkdown } from '../shared/render-policy'
 
 marked.setOptions({ gfm: true, breaks: true, async: false })
 
-type ResizeEdge = 'se' | 'sw' | 'ne' | 'nw' | 'n' | 's' | 'e' | 'w'
+const resizeEdges = ['n', 's', 'e', 'w', 'se', 'sw', 'ne', 'nw']
 
-function useWindowGesture(edge?: ResizeEdge) {
+function useWindowGesture() {
   const cleanup = useRef<(() => void) | null>(null)
   useEffect(() => () => cleanup.current?.(), [])
   return (event: React.PointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || !event.isPrimary) return
+    const edge = event.currentTarget.dataset.edge
     cleanup.current?.()
     event.preventDefault()
     event.stopPropagation()
@@ -60,13 +61,6 @@ function useWindowGesture(edge?: ResizeEdge) {
         : window.overlayApi.dragStart(event.screenX, event.screenY),
     )
   }
-}
-
-function useWindowDrag() {
-  return useWindowGesture()
-}
-function useWindowResize(edge: ResizeEdge) {
-  return useWindowGesture(edge)
 }
 
 function renderMarkdown(source: string): string {
@@ -301,11 +295,7 @@ function Reader({
     return () => observer.disconnect()
   }, [content?.id, content?.revision, banner, script, fontSize, fontFamily, mirrorH, mirrorV, eyeLinePosition])
 
-  const drag = useWindowDrag()
-  const resizeSE = useWindowResize('se')
-  const resizeSW = useWindowResize('sw')
-  const resizeNE = useWindowResize('ne')
-  const resizeNW = useWindowResize('nw')
+  const startGesture = useWindowGesture()
   const total = geometry.range / snapshot.scrollSpeed
   const remaining = (1 - reading.position) * total
   const cues = script.cues.map((cue, i) => ({ ...cue, position: geometry.cues[i] ?? cue.position }))
@@ -316,13 +306,18 @@ function Reader({
   return (
     <div className={banner ? 'overlay overlay--banner' : 'overlay'}>
       <div className="overlay__drag">
-        <div className="overlay__drag-grip" onPointerDown={drag} title="Drag to move the overlay" />
+        <div className="overlay__drag-grip" onPointerDown={startGesture} title="Drag to move the overlay" />
         <MiniTransport snapshot={snapshot} />
       </div>
-      <div className="overlay__resize overlay__resize--se" onPointerDown={resizeSE} />
-      <div className="overlay__resize overlay__resize--sw" onPointerDown={resizeSW} />
-      <div className="overlay__resize overlay__resize--ne" onPointerDown={resizeNE} />
-      <div className="overlay__resize overlay__resize--nw" onPointerDown={resizeNW} />
+      {resizeEdges.map((edge) => (
+        <div
+          key={edge}
+          className={`overlay__resize overlay__resize--${edge}`}
+          data-edge={edge}
+          onPointerDown={startGesture}
+          title="Drag to resize the overlay"
+        />
+      ))}
       {banner ? (
         <div
           ref={viewport}

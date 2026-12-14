@@ -18,7 +18,7 @@ flowchart TD
     win -->|playlist and active script| controls
     win -->|display state and active script| overlay
     cp -->|commands| ipc
-    op -->|progress and measurements| ipc
+    op -->|progress, measurements and gestures| ipc
     subgraph core [Electron main process]
         ipc(Authorized messages) --> ctl(Playback controller)
         ipc --> hot(Global shortcuts)
@@ -75,6 +75,8 @@ flowchart TD
 %% It schedules a second cache release after large-to-small file changes, cancelled on new content.
 %% @ipc
 %% `src/main/ipc.ts` checks the sending window, top frame, route, role and input before calling services.
+%% A gesture starts with a fixed logical rectangle. Moves keep its size and resizes anchor the
+%% opposite edges. On release the window is fitted to a display and its bounds go to the store.
 %% @ctl
 %% `src/main/application/controller.ts` owns play, pause, seek and restart. It checks the session,
 %% document, revision and seek generation before accepting progress from the overlay.

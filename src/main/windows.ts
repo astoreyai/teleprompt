@@ -77,14 +77,16 @@ export function createOverlay(): BrowserWindow {
   const existing = windows.overlay
   if (existing && !existing.isDestroyed()) return existing
   const snapshot = getRuntime().getSnapshot()
+  const bounds = clampToDisplay(snapshot.overlayBounds, 'overlay')
   const opts: Electron.BrowserWindowConstructorOptions = {
-    ...clampToDisplay(snapshot.overlayBounds, 'overlay'),
+    ...bounds,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
     alwaysOnTop: true,
     skipTaskbar: true,
-    resizable: true,
+    // The native frameless resize border intercepts pointer presses before the web handles.
+    resizable: false,
     hasShadow: false,
     focusable: !snapshot.clickThrough,
     show: snapshot.overlayVisible,
@@ -93,6 +95,9 @@ export function createOverlay(): BrowserWindow {
   if (process.platform === 'linux' && snapshot.aboveFullscreen) opts.type = 'notification'
 
   const win = new BrowserWindow(opts)
+  // The initial native frame can round up at fractional scale. Use the same
+  // logical rectangle as subsequent moves and resizes from the first frame.
+  win.setBounds(bounds)
   windows.overlay = win
   win.setAlwaysOnTop(true, 'screen-saver', 1)
   win.setVisibleOnAllWorkspaces(true)

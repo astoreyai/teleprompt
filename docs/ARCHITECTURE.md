@@ -87,6 +87,10 @@ The controller starts a new session on Play, shows the reader and replays a fini
 
 The reader measures travel and cue locations after layout. Full view uses vertical distance between the opening and closing lines. The focus band and padding share the same eye-line, constrained by the line height. Banner view uses flattened horizontal text and the viewport width. Mirroring applies to the viewport. Pacing retains measurements keyed by document ID, revision and mode, including on Controls bootstrap. Both cue buttons and keyboard jumps use these positions.
 
+Drag the strip along the top of the transparent reader to move it. Drag any corner or edge to resize it. Turn off **Click-through** in Appearance for access to the whole border. **Arrange windows** restores reachable positions.
+
+The overlay handles pointer capture itself. Native frame resizing would intercept presses near the edge. The main process calculates each change from the initial rectangle in logical pixels, avoiding repeated size rounding on fractionally scaled X11 displays. Moving between displays stays unrestricted until release. The final bounds fit the destination work area and are saved explicitly because Linux lacks the window move and resize completion events.
+
 ## File and parser boundary
 
 `DocumentImportService` canonicalizes a successful source only after a regular-file-only, `O_NOFOLLOW`, nonblocking bounded read. It allows at most two concurrent imports, caps input and extracted output at 10 MiB, and delegates parsing to a utility process with a ten-second timeout and cancellation.

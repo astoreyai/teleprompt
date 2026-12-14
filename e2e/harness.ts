@@ -66,11 +66,16 @@ async function availablePort(): Promise<number> {
   return port
 }
 
-export async function launch(configDirectory: string, documents: string[] = []): Promise<RunningApp> {
+export async function launch(configDirectory: string, documents: string[] = [], scaleFactor?: number): Promise<RunningApp> {
   const port = await availablePort()
   const child = spawn(
     executablePath,
-    [`--remote-debugging-port=${port}`, '--disable-gpu', ...documents],
+    [
+      `--remote-debugging-port=${port}`,
+      '--disable-gpu',
+      ...(scaleFactor ? [`--force-device-scale-factor=${scaleFactor}`] : []),
+      ...documents,
+    ],
     {
       env: { ...process.env, XDG_CONFIG_HOME: configDirectory },
       stdio: ['ignore', 'pipe', 'pipe'],

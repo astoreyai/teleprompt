@@ -1,8 +1,8 @@
-import { app, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { app, dialog, ipcMain, screen, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { basename } from 'node:path'
 import type { DocumentContent, DocumentId } from '../shared/contracts.js'
 import type { OverlayGeometry, PreferencePatch, RendererRole } from '../shared/ipc.js'
-import { DEFAULT_HOTKEYS, type HotkeyCommand } from '../shared/types.js'
+import { DEFAULT_HOTKEYS, type Bounds, type HotkeyCommand } from '../shared/types.js'
 import type { AppStore } from './application/app-store.js'
 import type { AppController } from './application/controller.js'
 import { exportablePreferences, sanitizePreferencePatch } from './application/preferences.js'
@@ -20,6 +20,7 @@ import {
   arrangeWindows,
   broadcastActiveDocument,
   broadcastSnapshot,
+  clampToDisplay,
   focusControls,
   getRendererRole,
   getRendererUrl,
@@ -66,20 +67,13 @@ function assertMutationOpen(): void {
 
 export function registerIpc(dependencies: IpcDependencies): void {
   if (registeredChannels.size > 0) throw new Error('IPC is already registered')
-  let dragSession: {
-    startScreenX: number
-    startScreenY: number
-    startWinX: number
-    startWinY: number
-  } | null = null
-  let resizeSession: {
-    startScreenX: number
-    startScreenY: number
-    startW: number
-    startH: number
-    startX: number
-    startY: number
-    edge: ResizeEdge
+  let gesture: {
+    win: BrowserWindow
+    screenX: number
+    screenY: number
+    start: Bounds
+    current: Bounds
+    edge?: ResizeEdge
   } | null = null
 
   secureHandle('app:bootstrap', dependencies, (event) => {
@@ -294,84 +288,67 @@ export function registerIpc(dependencies: IpcDependencies): void {
     if (changed) broadcastSnapshot(dependencies.store.getSnapshot())
   })
 
-  secureHandle('overlay:dragStart', dependencies, (_event, raw) => {
+  function startGesture(raw: unknown, edge?: ResizeEdge) {
     const [screenX, screenY] = requirePoint(raw)
     const win = getWindows().overlay
     if (!win || win.isDestroyed()) return
     const bounds = win.getBounds()
-    dragSession = {
-      startScreenX: screenX,
-      startScreenY: screenY,
-      startWinX: bounds.x,
-      startWinY: bounds.y,
-    }
-  })
+    const saved = dependencies.store.getSnapshot().overlayBounds
+    // X11 can round each edge outward by a logical pixel. Keep the requested
+    // rectangle across gestures unless the window manager actually changed it.
+    const start = clampToDisplay({
+      x: Math.abs(saved.x - bounds.x) <= 1 ? saved.x : bounds.x,
+      y: Math.abs(saved.y - bounds.y) <= 1 ? saved.y : bounds.y,
+      width: Math.abs(saved.width - bounds.width) <= 2 ? saved.width : bounds.width,
+      height: Math.abs(saved.height - bounds.height) <= 2 ? saved.height : bounds.height,
+    }, 'overlay')
+    gesture = { win, screenX, screenY, start, current: start, edge }
+  }
 
-  secureHandle('overlay:dragUpdate', dependencies, (_event, raw) => {
-    if (!dragSession) return
+  function updateGesture(raw: unknown, resizing: boolean) {
+    if (!gesture || !!gesture.edge !== resizing) return
+    const { win, start, edge } = gesture
+    if (win !== getWindows().overlay || win.isDestroyed()) return
     const [screenX, screenY] = requirePoint(raw)
-    const win = getWindows().overlay
-    if (!win || win.isDestroyed()) return
-    win.setPosition(
-      Math.round(dragSession.startWinX + screenX - dragSession.startScreenX),
-      Math.round(dragSession.startWinY + screenY - dragSession.startScreenY),
-    )
-  })
-
-  secureHandle('overlay:dragEnd', dependencies, () => {
-    dragSession = null
-  })
-
-  secureHandle('overlay:resizeStart', dependencies, (_event, raw) => {
-    const request = requireRecord(raw)
-    const [screenX, screenY] = requirePoint(request)
-    const edge = requireResizeEdge(request.edge)
-    const win = getWindows().overlay
-    if (!win || win.isDestroyed()) return
-    const bounds = win.getBounds()
-    resizeSession = {
-      startScreenX: screenX,
-      startScreenY: screenY,
-      startW: bounds.width,
-      startH: bounds.height,
-      startX: bounds.x,
-      startY: bounds.y,
-      edge,
+    const dx = Math.round(screenX - gesture.screenX)
+    const dy = Math.round(screenY - gesture.screenY)
+    if (!edge) {
+      // setPosition re-reads rounded bounds on every move, accumulating pixels.
+      gesture.current = { ...start, x: start.x + dx, y: start.y + dy }
+    } else {
+      const work = screen.getDisplayMatching(start).workArea
+      const right = start.x + start.width
+      const bottom = start.y + start.height
+      const minW = Math.min(200, work.width)
+      const minH = Math.min(80, work.height)
+      const x = edge.includes('w') ? Math.max(work.x, Math.min(start.x + dx, right - minW)) : start.x
+      const y = edge.includes('n') ? Math.max(work.y, Math.min(start.y + dy, bottom - minH)) : start.y
+      const endX = edge.includes('e') ? Math.min(work.x + work.width, Math.max(right + dx, x + minW)) : right
+      const endY = edge.includes('s') ? Math.min(work.y + work.height, Math.max(bottom + dy, y + minH)) : bottom
+      gesture.current = { x, y, width: endX - x, height: endY - y }
     }
-  })
+    win.setBounds(gesture.current)
+  }
 
-  secureHandle('overlay:resizeUpdate', dependencies, (_event, raw) => {
-    if (!resizeSession) return
-    const [screenX, screenY] = requirePoint(raw)
-    const win = getWindows().overlay
-    if (!win || win.isDestroyed()) return
-    const dx = screenX - resizeSession.startScreenX
-    const dy = screenY - resizeSession.startScreenY
-    let x = resizeSession.startX
-    let y = resizeSession.startY
-    let width = resizeSession.startW
-    let height = resizeSession.startH
-    if (resizeSession.edge.includes('e')) width += dx
-    if (resizeSession.edge.includes('s')) height += dy
-    if (resizeSession.edge.includes('w')) {
-      x += dx
-      width -= dx
-    }
-    if (resizeSession.edge.includes('n')) {
-      y += dy
-      height -= dy
-    }
-    win.setBounds({
-      x: Math.round(x),
-      y: Math.round(y),
-      width: Math.round(Math.max(200, Math.min(8000, width))),
-      height: Math.round(Math.max(80, Math.min(8000, height))),
-    })
-  })
+  function finishGesture(resizing: boolean) {
+    if (!gesture || !!gesture.edge !== resizing) return
+    const { win, current, start } = gesture
+    gesture = null
+    if (current === start || win !== getWindows().overlay || win.isDestroyed()) return
+    // Allow crossing monitors during a drag. Keep the handles reachable on release.
+    const bounds = clampToDisplay(current, 'overlay')
+    win.setBounds(bounds)
+    // Electron's moved/resized completion events are unavailable on Linux.
+    dependencies.store.patchState({ overlayBounds: bounds })
+  }
 
-  secureHandle('overlay:resizeEnd', dependencies, () => {
-    resizeSession = null
-  })
+  secureHandle('overlay:dragStart', dependencies, (_event, raw) => startGesture(raw))
+  secureHandle('overlay:dragUpdate', dependencies, (_event, raw) => updateGesture(raw, false))
+  secureHandle('overlay:dragEnd', dependencies, () => finishGesture(false))
+  secureHandle('overlay:resizeStart', dependencies, (_event, raw) =>
+    startGesture(raw, requireResizeEdge(requireRecord(raw).edge)))
+  secureHandle('overlay:resizeUpdate', dependencies, (_event, raw) => updateGesture(raw, true))
+  secureHandle('overlay:resizeEnd', dependencies, () => finishGesture(true))
 
   secureHandle('controls:focus', dependencies, () => focusControls())
 
