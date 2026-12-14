@@ -1,5 +1,6 @@
 import { globalShortcut } from 'electron'
 import type { PacingService } from './pacing.js'
+import { MIN_OPACITY } from '../shared/contracts.js'
 import { DEFAULT_HOTKEYS, type HotkeyCommand } from '../shared/types.js'
 import type { AppStore } from './application/app-store.js'
 import type { AppController } from './application/controller.js'
@@ -131,7 +132,7 @@ export class HotkeyManager {
         this.store.patchState({ opacity: Math.min(1, +(snapshot.opacity + 0.05).toFixed(2)) })
         break
       case 'opacity-down':
-        this.store.patchState({ opacity: Math.max(0.05, +(snapshot.opacity - 0.05).toFixed(2)) })
+        this.store.patchState({ opacity: Math.max(MIN_OPACITY, +(snapshot.opacity - 0.05).toFixed(2)) })
         break
       case 'next-file':
       case 'prev-file': {

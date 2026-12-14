@@ -1,4 +1,4 @@
-import type { AppSnapshot } from '../../shared/contracts.js'
+import { MIN_OPACITY, type AppSnapshot } from '../../shared/contracts.js'
 import type { PreferencePatch } from '../../shared/ipc.js'
 
 const FONT_FAMILIES = new Set([
@@ -15,7 +15,7 @@ export function sanitizePreferencePatch(raw: unknown): PreferencePatch {
   const value = raw as Record<string, unknown>
   const patch: PreferencePatch = {}
   assignNumber(patch, value, 'scrollSpeed', 1, 2000)
-  assignNumber(patch, value, 'opacity', 0.05, 1)
+  assignNumber(patch, value, 'opacity', MIN_OPACITY, 1)
   assignNumber(patch, value, 'bgDim', 0, 1)
   assignNumber(patch, value, 'fontSize', 8, 400)
   assignNumber(patch, value, 'eyeLinePosition', 0.05, 0.95)

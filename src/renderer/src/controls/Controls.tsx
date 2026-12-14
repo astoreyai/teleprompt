@@ -9,6 +9,7 @@ import { PacingPanel } from './PacingPanel'
 import type { HotkeyCommand } from '../../../shared/types'
 import { HotkeysPanel } from './HotkeysPanel'
 import { SettingsPanel } from './SettingsPanel'
+import { shouldRenderMarkdown } from '../shared/render-policy'
 import { ConfirmDialog, Panel, Range, Toggle, type ConfirmRequest } from './ui'
 
 const sections = ['Run', 'Appearance', 'Shortcuts', 'Preferences'] as const
@@ -40,6 +41,8 @@ export function Controls() {
   const [presentation, setPresentation] = useState<PresentationStatus | null>(null)
   const [failedHotkeys, setFailedHotkeys] = useState<string[]>([])
   const [measurement, setMeasurement] = useState<OverlayGeometry | null>(null)
+  const [overlayOpaque, setOverlayOpaque] = useState(false)
+  const [opaqueDismissed, setOpaqueDismissed] = useState(false)
   const [dragOver, setDragOver] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null)
@@ -86,6 +89,11 @@ export function Controls() {
     const unsubscribeStorage = window.controlsApi.onStorageIssues(setStartupIssues)
     const unsubscribeStorageStatus = window.controlsApi.onStorageStatus(setStorageStatus)
     const unsubscribeGeometry = window.controlsApi.onOverlayGeometry(setMeasurement)
+    const unsubscribeOpaque = window.controlsApi.onOverlayOpaque((opaque) => {
+      setOverlayOpaque(opaque)
+      // A desktop with no compositor reports this at every show; ask again only after a recovery.
+      if (!opaque) setOpaqueDismissed(false)
+    })
 
     void window.controlsApi
       .bootstrap()
@@ -94,6 +102,7 @@ export function Controls() {
         setSnapshot(payload.snapshot)
         setDocumentContent(payload.activeDocument)
         setStartupIssues(payload.startupIssues)
+        setOverlayOpaque(payload.overlayOpaque)
         setStorageStatus(payload.storageStatus)
         setUnresolvedDocuments(payload.unresolvedDocuments)
       })
@@ -127,6 +136,7 @@ export function Controls() {
       unsubscribeDocument()
       unsubscribeProgress()
       unsubscribeGeometry()
+      unsubscribeOpaque()
       unsubscribeHotkeys()
       unsubscribeStorage()
       unsubscribeStorageStatus()
@@ -176,6 +186,9 @@ export function Controls() {
       ? measurement
       : null
   const wordCount = activeContent ? derivedContent.wordCount : 0
+  const rendersMarkdown =
+    !snapshot.bannerMode &&
+    shouldRenderMarkdown(derivedContent.visible.length, snapshot.markdown, metadata?.format)
   const cues = derivedContent.cues.map((cue, index) => ({
     ...cue,
     position: geometry?.cuePositions[index] ?? cue.position,
@@ -536,6 +549,27 @@ export function Controls() {
                 is the supported presentation path for this release.
               </div>
             )}
+            {overlayOpaque && !opaqueDismissed && (
+              <div role="alert" className="banner-warn">
+                The overlay cannot be see-through: no desktop compositor was running when it opened. Turn
+                compositing back on, then retry.
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void perform(() => window.controlsApi.recreateOverlay())}
+                >
+                  Retry transparency
+                </button>
+                <button
+                  type="button"
+                  className="banner-warn__close"
+                  aria-label="Dismiss transparency notice"
+                  onClick={() => setOpaqueDismissed(true)}
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {failedHotkeys.length > 0 && (
               <div role="alert" className="banner-warn">
                 Unavailable shortcuts · {failedHotkeys.join(', ')}
@@ -557,8 +591,8 @@ export function Controls() {
                   </button>
                 </div>
                 <div className="read">
-                  <span className="cap">Script preview</span>
-                  <span>Read only</span>
+                  <span className="cap">{rendersMarkdown ? 'Source text' : 'Script preview'}</span>
+                  <span>{rendersMarkdown ? 'Read only · the overlay renders this as Markdown' : 'Read only'}</span>
                 </div>
                 {metadata?.dirty && <p className="form-hint">Recovered script · read only</p>}
                 <pre tabIndex={0} aria-label="Read-only script text" dir="auto">

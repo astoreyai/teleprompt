@@ -4,7 +4,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { launch, surface, stop, readme } from './harness.js'
+import { launch, recoveredSurface, surface, stop, readme } from './harness.js'
 
 function native(...args: string[]) {
   if (!process.env.DISPLAY || process.env.DISPLAY !== process.env.TELEPROMPT_TEST_DISPLAY)
@@ -56,7 +56,7 @@ test('native first click reaches Play, hiding pauses and compact controls remain
     for (const control of [
       c.locator('#playback-position'),
       c.getByLabel('Manual speed', { exact: true }),
-      c.getByLabel('Show overlay'),
+      c.getByRole('button', { name: /Overlay (visible|hidden)/ }),
     ]) {
       await expect(control).toBeInViewport({ ratio: 1 })
     }
@@ -226,7 +226,7 @@ test('a second application holding Page Up leaves both clicker keys unarmed', ()
     try {
       await expect.poll(() => output).toContain('holding PageUp')
       await c.getByRole('checkbox', { name: /Arm Page/ }).click()
-      await expect(c.locator('.banner-warn')).toContainText('PageUp')
+      await expect(c.locator('.banner-warn', { hasText: 'PageUp' })).toBeVisible()
       expect((await snapshot(c)).clickerMode).toBe(false)
       native('key', 'Page_Down', 'Page_Up')
       await expect.poll(() => output).toContain('received PageUp')
@@ -237,7 +237,7 @@ test('a second application holding Page Up leaves both clicker keys unarmed', ()
     }
     await c.getByRole('checkbox', { name: /Arm Page/ }).click()
     await expect.poll(async () => (await snapshot(c)).clickerMode).toBe(true)
-    await expect(c.locator('.banner-warn')).toHaveCount(0)
+    await expect(c.locator('.banner-warn', { hasText: 'Unavailable shortcuts' })).toHaveCount(0)
   }))
 
 test('fractional scaling preserves overlay size during repeated native drags and allows resizing', async () => {
@@ -245,8 +245,10 @@ test('fractional scaling preserves overlay size during repeated native drags and
   let app = await launch(directory, [resolve('test/fixtures/public/nasa-atom-alaska.srt')], 1.5)
   try {
     const controls = await surface(app, 'controls')
-    const overlay = await surface(app, 'overlay')
+    await surface(app, 'overlay')
     await controls.evaluate(() => window.controlsApi.setOverlayVisible(true))
+    // Showing an overlay that has no alpha channel builds a new window, so take the page afterwards.
+    const overlay = await recoveredSurface(app, 'overlay')
     await expect(overlay.locator('.overlay__text')).toContainText('NASA')
     expect(await overlay.evaluate(() => devicePixelRatio)).toBe(1.5)
     const overlayId = () => native('search', '--onlyvisible', '--name', 'Teleprompt.*Overlay').split('\n')[0]

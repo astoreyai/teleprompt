@@ -30,6 +30,7 @@ export type ControlsBootstrapPayload = {
   storageStatus: { lastPersistedAt: number | null; restoring: boolean }
   geometry: OverlayGeometry | null
   startupIssues: string[]
+  overlayOpaque: boolean
   unresolvedDocuments: Omit<DocumentMeta, 'saveMode'>[]
 }
 
@@ -88,6 +89,8 @@ export type ControlsApi = {
   seek(position: number): Promise<void>
   updatePreferences(patch: PreferencePatch): Promise<AppSnapshot>
   setOverlayVisible(visible: boolean): Promise<void>
+  recreateOverlay(): Promise<void>
+  onOverlayOpaque(callback: (opaque: boolean) => void): () => void
   arrangeWindows(): Promise<void>
   setClickerArmed(enabled: boolean): Promise<{ failed: string[] }>
   onHotkeyStatus(callback: (status: { failed: string[] }) => void): () => void

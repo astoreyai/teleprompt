@@ -1,4 +1,4 @@
-import type { AppSnapshot } from '../../../shared/contracts'
+import { MIN_OPACITY, type AppSnapshot } from '../../../shared/contracts'
 import type { PlatformInfo, PreferencePatch } from '../../../shared/ipc'
 import type { BannerPosition } from '../../../shared/types'
 import { Panel, Range, Toggle } from './ui'
@@ -29,16 +29,16 @@ export function Appearance({
     <>
       <Panel title="Display">
         <Range
-          label="Opacity"
+          label="Overlay opacity"
           value={snapshot.opacity}
-          min={0.05}
+          min={MIN_OPACITY}
           max={1}
           step={0.01}
           format={percent}
           onChange={(opacity) => patch({ opacity })}
         />
         <Range
-          label="Background"
+          label="Background dim"
           value={snapshot.bgDim}
           min={0}
           max={1}
@@ -46,6 +46,10 @@ export function Appearance({
           format={percent}
           onChange={(bgDim) => patch({ bgDim })}
         />
+        <p className="form-hint">
+          Overlay opacity fades the text and background together. Background dim darkens only the area behind the
+          text; at 0% the desktop shows through.
+        </p>
         <Range
           label="Eye-line"
           value={snapshot.eyeLinePosition}

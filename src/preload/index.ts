@@ -80,6 +80,8 @@ if (surface === 'controls') {
     seek: (position) => ipcRenderer.invoke('playback:seek', position),
     updatePreferences: (patch: PreferencePatch) => ipcRenderer.invoke('preferences:update', patch),
     setOverlayVisible: (visible) => ipcRenderer.invoke('overlay:setVisible', visible),
+    recreateOverlay: () => ipcRenderer.invoke('overlay:recreate'),
+    onOverlayOpaque: (callback) => on<boolean>('overlay:opaque', callback),
     arrangeWindows: () => ipcRenderer.invoke('windows:arrange'),
     onHotkeyStatus: callback => on<{ failed: string[] }>('hotkeys:statusChanged', callback),
     setClickerArmed: (enabled) => ipcRenderer.invoke('clicker:setArmed', enabled),

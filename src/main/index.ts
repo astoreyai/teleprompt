@@ -1,4 +1,4 @@
-import { app, BrowserWindow, crashReporter, dialog, session } from 'electron'
+import { app, BrowserWindow, crashReporter, dialog, Menu, session } from 'electron'
 import { existsSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +25,7 @@ import {
   createControls,
   createOverlay,
   focusControls,
+  getWindows,
   stopCursorPoll,
   stopTopReassertPoll,
   stopWindowRecovery,
@@ -35,6 +36,8 @@ registerRendererScheme()
 sanitizeSensitiveEnvironment()
 
 if (process.env.TELEPROMPT_HWACCEL !== '1') app.disableHardwareAcceleration()
+// The stock Electron menu offers Reload and DevTools; development keeps it for that.
+if (app.isPackaged) Menu.setApplicationMenu(null)
 
 try {
   crashReporter.start({ uploadToServer: false, compress: false })
@@ -268,6 +271,11 @@ async function quitGracefully(): Promise<void> {
 
 async function closeControlsGracefully(window: BrowserWindow): Promise<void> {
   if (controlsClosePending || quitFlushStarted) return
+  // With the overlay hidden nothing visible would remain, so closing Controls quits.
+  if (!getWindows().overlay?.isVisible()) {
+    app.quit()
+    return
+  }
   controlsClosePending = true
   try {
     await flushForClose()

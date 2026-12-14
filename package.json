@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@electron/fuses": "^2.1.2",
+    "@fontsource/opendyslexic": "5.3.1",
     "@playwright/test": "1.61.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.2",
@@ -85,6 +86,10 @@
       {
         "from": "LICENSE",
         "to": "LICENSE.teleprompt.txt"
+      },
+      {
+        "from": "node_modules/@fontsource/opendyslexic/LICENSE",
+        "to": "LICENSE.OpenDyslexic.txt"
       },
       {
         "from": "build/AppRun",
@@ -141,7 +146,8 @@
         "libsecret-1-0"
       ],
       "recommends": [
-        "xdotool"
+        "xdotool",
+        "x11-utils"
       ]
     },
     "appImage": {

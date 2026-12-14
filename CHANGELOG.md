@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Detect an overlay window created without an alpha channel (no compositor running at that moment), report it in Controls with a retry, and recreate the overlay the next time it is shown.
+- Apply overlay opacity in the renderer. Electron's window opacity does nothing on Linux, so the slider had no effect. The floor is now 20%, and a fainter saved value resets to the default with a notice.
+- Bundle OpenDyslexic Bold (SIL OFL 1.1) so that font choice works without a system install.
+- Quit when Controls is closed while the overlay is hidden, instead of leaving a process with no window.
+- Remove the stock Electron menu from packaged builds.
+- Controls: name the two transparency sliders, show manual speed in WPM, remove the duplicate overlay toggle from the pacing column, label the preview as source text when the overlay renders Markdown, and raise the smallest labels to 12px.
+- Test transparency in the packaged suite with a synthetic compositor selection.
+
 ## 1.1.1 — 2026-10-28
 
 - Apply imported preference changes to playback pacing and overlay window construction immediately.

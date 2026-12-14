@@ -82,7 +82,7 @@ export function PacingPanel({
       </div>
       <div className="pace">
         <span className="cap">
-          Pacing · {snapshot.targetMode === 'wpm' ? 'WPM' : (snapshot.targetMode ?? 'Manual')}
+          Pacing · {snapshot.targetMode === 'wpm' ? 'WPM' : snapshot.targetMode ? 'Time' : 'Manual'}
         </span>
         <Range
           label="Manual speed"
@@ -90,7 +90,12 @@ export function PacingPanel({
           min={1}
           max={snapshot.scrollSpeed > 400 ? 2000 : 400}
           step={1}
-          format={(value) => `${Math.round(value)} px/s`}
+          // Operators pace in words per minute; pixels per second is the fallback before measurement.
+          format={(value) =>
+            range > 0 && wordCount > 0
+              ? `${Math.round((wordCount * 60 * value) / range)} WPM`
+              : `${Math.round(value)} px/s`
+          }
           onChange={(scrollSpeed) => {
             setError(null)
             patch({ scrollSpeed })
@@ -145,17 +150,12 @@ export function PacingPanel({
             className="btn btn--ghost"
             onClick={() => patch({ targetMode: null, targetDurationSec: null, targetWpm: null })}
           >
-            Clear {snapshot.targetMode} target
+            Clear {snapshot.targetMode === 'wpm' ? 'WPM' : 'time'} target
           </button>
         )}
       </div>
       <div className="switches">
         <span className="cap">Playback</span>
-        <Toggle
-          label="Show overlay"
-          checked={snapshot.overlayVisible}
-          onChange={(visible) => window.controlsApi.setOverlayVisible(visible)}
-        />
         <Toggle
           label="Countdown before play"
           checked={snapshot.countdownEnabled}

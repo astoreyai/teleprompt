@@ -1,5 +1,5 @@
 import { chromium, expect, test } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -144,6 +144,49 @@ test('native preference import recalculates pacing and recreates the overlay', a
     await expect.poll(async () => (await controls.evaluate(() => window.controlsApi.bootstrap())).snapshot.scrollSpeed)
       .toBeCloseTo(Math.max(1, Math.min(2000, range / 120)), 0)
   } finally {
+    await stop(application).catch(() => undefined)
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
+// Depth of this process's overlay windows. The title arrives with the page, after the window
+// exists, and an earlier test's application can still be on the display.
+function overlayDepths(pid: number): number[] {
+  let ids = ''
+  try { ids = native('xdotool', 'search', '--all', '--pid', String(pid), '--name', 'Teleprompt.*Overlay') } catch { return [] }
+  return ids.split('\n').map((id) => Number(/Depth: (\d+)/.exec(native('xwininfo', '-id', id))?.[1]))
+}
+
+// X11 fixes a window's alpha channel when the window is created. Xvfb starts with no
+// compositor, which is the state of a real desktop whose compositing is suspended.
+test('an opaque overlay is reported, becomes see-through on retry, and opacity fades it', async () => {
+  test.setTimeout(60_000)
+  const directory = await mkdtemp(join(tmpdir(), 'teleprompt-native-alpha-'))
+  const source = join(directory, 'README.txt')
+  await writeFile(source, readme)
+  const application = await launch(directory, [source])
+  let compositor: ChildProcess | null = null
+  try {
+    const controls = await surface(application, 'controls')
+    const notice = controls.getByRole('alert').filter({ hasText: 'cannot be see-through' })
+    await expect(notice).toBeVisible()
+    await expect.poll(() => overlayDepths(application.process.pid!)).toEqual([24])
+
+    // Synthetic compositor: see e2e/compositor-selection.py.
+    compositor = spawn('python3', ['-I', 'e2e/compositor-selection.py'], { stdio: ['ignore', 'pipe', 'inherit'] })
+    await new Promise<void>((resolveOwned, reject) => {
+      compositor!.stdout!.once('data', () => resolveOwned())
+      compositor!.once('exit', (code) => reject(new Error(`compositor selection helper exited (${code})`)))
+    })
+    await notice.getByRole('button', { name: 'Retry transparency' }).click()
+    await expect(notice).toBeHidden()
+    await expect.poll(() => overlayDepths(application.process.pid!)).toEqual([32])
+
+    const overlay = await recoveredSurface(application, 'overlay')
+    await controls.evaluate(() => window.controlsApi.updatePreferences({ opacity: 0.5 }))
+    await expect(overlay.locator('.overlay')).toHaveCSS('opacity', '0.5')
+  } finally {
+    compositor?.kill()
     await stop(application).catch(() => undefined)
     await rm(directory, { recursive: true, force: true })
   }

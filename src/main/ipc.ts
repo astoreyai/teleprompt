@@ -26,6 +26,7 @@ import {
   getRendererUrl,
   getWindows,
   recreateOverlay,
+  isOverlayOpaque,
   sendOverlayGeometry,
   sendProgress,
   sendControlsEvent,
@@ -86,7 +87,7 @@ export function registerIpc(dependencies: IpcDependencies): void {
         hasStartupIssues: dependencies.store.getIssues().length > 0,
       }
     }
-    return { snapshot, activeDocument, geometry: dependencies.pacing.getGeometry(), storageStatus: dependencies.store.getStorageStatus(), startupIssues: dependencies.store.getIssues(), unresolvedDocuments: dependencies.store.getUnresolvedDocuments() }
+    return { snapshot, activeDocument, geometry: dependencies.pacing.getGeometry(), storageStatus: dependencies.store.getStorageStatus(), startupIssues: dependencies.store.getIssues(), overlayOpaque: isOverlayOpaque(), unresolvedDocuments: dependencies.store.getUnresolvedDocuments() }
   })
 
   secureHandle('documents:open', dependencies, async () => {
@@ -277,6 +278,13 @@ export function registerIpc(dependencies: IpcDependencies): void {
     const visible = requireBoolean(raw)
     dependencies.controller.setOverlayVisible(visible)
     setOverlayVisible(visible)
+    broadcastSnapshot(dependencies.store.getSnapshot())
+  })
+
+  secureHandle('overlay:recreate', dependencies, () => {
+    // A new renderer starts paused, like crash recovery.
+    dependencies.controller.pause()
+    recreateOverlay()
     broadcastSnapshot(dependencies.store.getSnapshot())
   })
 

@@ -26,7 +26,7 @@ export class PresentationDriver {
   constructor(options: PresentationDriverOptions = {}) {
     this.platform = options.platform ?? process.platform
     this.displayServer = options.displayServer ?? process.env.XDG_SESSION_TYPE
-    this.findXdotool = options.findXdotool ?? findTrustedXdotool
+    this.findXdotool = options.findXdotool ?? (() => findTrustedExecutable('xdotool'))
     this.spawnChild = options.spawnChild ?? ((executable, arguments_) =>
       spawn(executable, arguments_, { detached: true, stdio: 'ignore' }))
   }
@@ -62,13 +62,9 @@ export class PresentationDriver {
   }
 }
 
-function findTrustedXdotool(): string | null {
-  for (const candidate of [
-    '/usr/bin/xdotool',
-    '/bin/xdotool',
-    '/usr/local/bin/xdotool',
-    '/run/current-system/sw/bin/xdotool',
-  ]) {
+export function findTrustedExecutable(name: string): string | null {
+  for (const directory of ['/usr/bin', '/bin', '/usr/local/bin', '/run/current-system/sw/bin']) {
+    const candidate = `${directory}/${name}`
     try {
       const path = realpathSync(candidate)
       if (!statSync(path).isFile()) continue

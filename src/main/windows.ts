@@ -7,6 +7,7 @@ import type { Bounds } from '../shared/types.js'
 import { RendererRecoveryPolicy, type RendererExitReason } from './lifecycle/recovery-policy.js'
 import { logCrash } from './log.js'
 import { projectOverlaySnapshot } from './platform/overlay-projection.js'
+import { x11WindowHasAlpha } from './platform/window-alpha.js'
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url))
 const PRELOAD = join(__dirname, '../preload/index.js')
@@ -58,6 +59,22 @@ function getRuntime(): WindowRuntime {
 
 export function getWindows(): Windows {
   return windows
+}
+
+// True only when the overlay window is known to have no alpha channel.
+let overlayOpaque = false
+
+export function isOverlayOpaque(): boolean {
+  return overlayOpaque
+}
+
+async function checkOverlayAlpha(win: BrowserWindow): Promise<void> {
+  const alpha = await x11WindowHasAlpha(win.getNativeWindowHandle())
+  if (win.isDestroyed() || windows.overlay !== win) return
+  // A desktop with no compositor rebuilds the overlay at every show; record only the change.
+  if (alpha === false && !overlayOpaque) logCrash('overlay window has no alpha channel; no compositor was running when it was created')
+  overlayOpaque = alpha === false
+  sendControlsEvent('overlay:opaque', overlayOpaque)
 }
 
 export function getRendererRole(contents: WebContents): RendererRole | null {
@@ -116,6 +133,7 @@ export function createOverlay(): BrowserWindow {
     }
   })
   void loadRouteWithRetry(win, 'overlay')
+  void checkOverlayAlpha(win)
   applyOverlayEffects()
   return win
 }
@@ -248,6 +266,8 @@ function attachCrashRecovery(win: BrowserWindow, role: RendererRole): () => void
     if (win.isDestroyed() || windows[role] !== win) return
     renderProcessGoneWindows.delete(win)
     readyWindows.add(win)
+    // The alpha check can finish before Controls is ready to receive its result.
+    if (role === 'controls') sendControlsEvent('overlay:opaque', overlayOpaque)
   }
   const onLoadFailure = (
     _event: Electron.Event, code: number, description: string, url: string, isMainFrame: boolean,
@@ -364,7 +384,7 @@ export function sendOverlayGeometry(geometry: OverlayGeometry): void {
 }
 
 export function sendControlsEvent(
-  channel: 'hotkeys:statusChanged' | 'app:closing' | 'storage:issues' | 'storage:status' | 'recovery:changed',
+  channel: 'hotkeys:statusChanged' | 'app:closing' | 'storage:issues' | 'storage:status' | 'recovery:changed' | 'overlay:opaque',
   payload: unknown,
 ): void {
   sendToWindow(windows.controls, channel, payload)
@@ -441,7 +461,9 @@ export function arrangeWindows(): void {
 }
 
 export function setOverlayVisible(visible: boolean): void {
-  if (visible) createOverlay().show()
+  // An opaque window can only gain transparency by being created again.
+  // Recreating a window that is already showing would only reload it.
+  if (visible) (overlayOpaque && !windows.overlay?.isVisible() ? recreateOverlay() : createOverlay()).show()
   else windows.overlay?.hide()
 }
 
@@ -453,7 +475,6 @@ export function applyOverlayEffects(): void {
     return
   }
   const snapshot = getRuntime().getSnapshot()
-  win.setOpacity(snapshot.opacity)
   win.setContentProtection(snapshot.hideFromCapture)
   if (snapshot.overlayVisible) win.show()
   else win.hide()

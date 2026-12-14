@@ -369,7 +369,7 @@ test('real metadata permission failure is visible and later preferences persist'
     await controls.getByRole('button', { name: 'Appearance', exact: true }).click()
     await controls.getByRole('checkbox', { name: 'Mirror vertically', exact: true }).click()
     await expect(controls.getByRole('checkbox', { name: 'Mirror vertically', exact: true })).toBeChecked()
-    await expect(controls.locator('.banner-warn')).toContainText('EACCES')
+    await expect(controls.locator('.banner-warn', { hasText: 'EACCES' })).toBeVisible()
     expect((await controls.evaluate(() => window.controlsApi.bootstrap())).activeDocument?.content).toBe(readme)
     await chmod(metadataDirectory, originalMode)
     await controls.getByRole('checkbox', { name: 'Mirror horizontally' }).click()

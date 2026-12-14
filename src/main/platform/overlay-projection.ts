@@ -11,6 +11,7 @@ export function projectOverlaySnapshot(snapshot: AppSnapshot): OverlaySnapshot {
     playing: snapshot.playing,
     playbackSessionId: snapshot.playbackSessionId,
     seekGeneration: snapshot.seekGeneration,
+    opacity: snapshot.opacity,
     bgDim: snapshot.bgDim,
     fontSize: snapshot.fontSize,
     fontFamily: snapshot.fontFamily,

@@ -151,7 +151,7 @@ select:disabled {
 }
 
 .panel__title {
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
@@ -234,7 +234,7 @@ select:disabled {
   font-variant-numeric: tabular-nums;
   text-align: right;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .row output {
@@ -260,7 +260,7 @@ select:disabled {
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -308,7 +308,7 @@ select:disabled {
   padding: 3px 8px;
   border-radius: 4px;
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   min-width: 110px;
   text-align: center;
@@ -330,7 +330,7 @@ select:disabled {
   padding: 3px 8px;
   border-radius: 4px;
   font-family: ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12px;
   min-width: 110px;
   text-align: center;
 }
@@ -404,7 +404,7 @@ select:disabled {
 .cue__num {
   flex: 0 0 auto;
   font-family: ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   background: var(--bg);
   padding: 1px 5px;
@@ -425,7 +425,7 @@ select:disabled {
 .cue__pct {
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -488,8 +488,13 @@ select:disabled {
   border-bottom: 1px solid rgba(255, 200, 0, 0.3);
   color: #ffd966;
   padding: 8px 16px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
+}
+
+.banner-warn .btn {
+  margin-left: 8px;
+  padding: 2px 10px;
 }
 
 .banner-warn__close {
@@ -523,7 +528,7 @@ select:disabled {
 .form-hint {
   margin: 6px 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -531,7 +536,7 @@ select:disabled {
   margin: 0;
   padding: 0 4px 6px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -544,7 +549,7 @@ select:disabled {
   border-radius: 5px;
   background: rgba(255, 99, 99, 0.1);
   color: #ff9a9a;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .button-row {
@@ -556,7 +561,7 @@ select:disabled {
 .about-list {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .about-list div {
@@ -580,7 +585,7 @@ select:disabled {
 
 .color-value {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .fatal-screen,
@@ -704,7 +709,7 @@ input,
   color: #fcd58f;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.05em;
 }
 .status .visibility[aria-pressed='true'] {
@@ -792,7 +797,7 @@ input,
 }
 .cap {
   font-weight: 650;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.11em;
   color: #aab9cd;
@@ -1138,11 +1143,11 @@ summary {
     gap: 9px;
   }
   .status span:last-child:not(:nth-child(3)) {
-    font-size: 10px;
+    font-size: 12px;
   }
   .status > *,
   .status .visibility {
-    font-size: 11px;
+    font-size: 12px;
   }
   .shortcut {
     display: none;
@@ -1173,7 +1178,7 @@ summary {
     font-size: 14px;
   }
   .meta .btn {
-    font-size: 11px;
+    font-size: 12px;
     padding: 4px 7px;
   }
   .meta {
@@ -1199,7 +1204,7 @@ summary {
     padding-top: 10px;
   }
   .right .form-hint {
-    font-size: 11px;
+    font-size: 12px;
   }
   .transport {
     padding: 0 12px;
@@ -1218,7 +1223,7 @@ summary {
   }
   .status > *,
   .status .visibility {
-    font-size: 10px;
+    font-size: 12px;
   }
   .top {
     gap: 8px;
@@ -1267,7 +1272,7 @@ summary {
     font-size: 26px;
   }
   .right .form-hint {
-    font-size: 11px;
+    font-size: 12px;
   }
   .read {
     display: none;

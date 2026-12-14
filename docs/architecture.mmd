@@ -46,13 +46,25 @@ flowchart TD
     repo --> local[(Metadata and legacy drafts)]
     hot --> driver(Presentation driver)
     driver --> x11{{xdotool on X11}}
+    win --> alpha(Overlay alpha check)
+    alpha --> xwin{{xwininfo on X11}}
+    alpha -->|opaque overlay notice| controls
 
 %% @boot
 %% `src/main/index.ts` starts one app instance, configures the private renderer origin, constructs
 %% services and loads the workspace. It coordinates shutdown, crash reporting and storage events.
 %% @win
 %% `src/main/windows.ts` creates both windows, applies overlay effects and schedules bounded recovery.
+%% Overlay opacity is a renderer style; the window itself only carries click-through and stacking.
 %% Fresh profiles get disjoint windows or a hidden reader. It sends snapshots and separately sends active content when the document ID or revision changes.
+%% @alpha
+%% `src/main/platform/window-alpha.ts` asks whether the overlay window has an alpha channel, the
+%% part of each pixel that lets the desktop show through. X11 decides this when the window is
+%% created, and a window made while no compositor is running stays opaque. `windows.ts` runs the
+%% check after each creation, tells Controls, and makes a new window on Retry or on the next show.
+%% @xwin
+%% The system xwininfo executable reports the window's colour depth: 32 has alpha, 24 does not.
+%% Without it, or on Wayland, the result is unknown and no notice is shown.
 %% @controls
 %% `src/renderer/src/controls/Controls.tsx` manages playlist actions, the read-only preview, playback,
 %% settings and recovery notices. Its preview shows up to 32,768 characters.
@@ -109,4 +121,5 @@ flowchart TD
 %% @driver
 %% `src/main/presentation.ts` checks platform support and requests a left or right key when armed.
 %% @x11
-%% The system xdotool executable sends that key to the focused application.
+%% The system xdotool executable sends that key to the focused application. Both X11 helpers are
+%% found through the same fixed list of system directories in `presentation.ts`.

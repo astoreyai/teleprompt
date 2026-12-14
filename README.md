@@ -94,6 +94,7 @@ See [SECURITY.md](SECURITY.md) for the threat model and residual risks.
 
 - Hardware acceleration is disabled by default because the reviewed installation had historical GPU/renderer native crashes. Set `TELEPROMPT_HWACCEL=1` only after validating the target machine.
 - Screen-capture protection is unavailable in Electron on Linux and is disabled in the UI.
+- A see-through overlay on X11 needs a running compositor at the moment the overlay opens. If compositing is suspended (some fullscreen apps do this), Controls says so and offers a retry; `xwininfo` (package `x11-utils`) is used for the check.
 - X11 presentation driving requires `xdotool`; Wayland compositors vary in always-on-top and global-hotkey behavior.
 
 Development rules and the TDD loop are in [CONTRIBUTING.md](CONTRIBUTING.md).

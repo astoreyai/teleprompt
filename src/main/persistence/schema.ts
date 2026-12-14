@@ -4,7 +4,7 @@ import type {
   DocumentFormat,
   DocumentMeta,
 } from '../../shared/contracts.js'
-import { STATE_SCHEMA_VERSION } from '../../shared/contracts.js'
+import { MIN_OPACITY, STATE_SCHEMA_VERSION } from '../../shared/contracts.js'
 import { createDefaultSnapshot } from '../../shared/defaults.js'
 import { DEFAULT_HOTKEYS, type Bounds, type HotkeyCommand } from '../../shared/types.js'
 import { classifyDocumentPath } from '../files/file-policy.js'
@@ -161,11 +161,14 @@ function migrateLegacy(record: Record<string, unknown>): ParsedPersistedState {
 function parseSettings(raw: unknown, documentCount: number, issues: string[]): PersistedSettings {
   const source = asRecord(raw) ?? {}
   const defaults = persistedFromSnapshot(createDefaultSnapshot()).state
+  const faintOpacity = typeof source.opacity === 'number' && source.opacity < MIN_OPACITY
   const state: PersistedSettings = {
     ...defaults,
     scrollPosition: documentCount > 0 ? numberInRange(source.scrollPosition, 0, 1, defaults.scrollPosition) : 0,
     scrollSpeed: numberInRange(source.scrollSpeed, 1, 2000, defaults.scrollSpeed),
-    opacity: numberInRange(source.opacity, 0.05, 1, defaults.opacity),
+    // Opacity had no effect on Linux before it moved to the renderer, so a value
+    // below the floor was never a readable choice. Reset it rather than clamp.
+    opacity: numberInRange(faintOpacity ? undefined : source.opacity, MIN_OPACITY, 1, defaults.opacity),
     bgDim: numberInRange(source.bgDim, 0, 1, defaults.bgDim),
     fontSize: numberInRange(source.fontSize, 8, 400, defaults.fontSize),
     fontFamily:
@@ -199,7 +202,11 @@ function parseSettings(raw: unknown, documentCount: number, issues: string[]): P
   }
   if (state.targetMode === 'duration' && state.targetDurationSec === null) state.targetMode = null
   if (state.targetMode === 'wpm' && state.targetWpm === null) state.targetMode = null
-  if (Object.keys(source).length > 0 && JSON.stringify(state) !== JSON.stringify(source)) {
+  if (faintOpacity) {
+    issues.push(`overlay opacity was reset to ${Math.round(defaults.opacity * 100)}% because the saved value is too faint to read`)
+  }
+  const expected = faintOpacity ? { ...source, opacity: state.opacity } : source
+  if (Object.keys(source).length > 0 && JSON.stringify(state) !== JSON.stringify(expected)) {
     issues.push('invalid settings were normalized')
   }
   return state

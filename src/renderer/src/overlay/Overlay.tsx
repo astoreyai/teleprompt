@@ -304,7 +304,7 @@ function Reader({
   const transform = `scale(${mirrorH ? -1 : 1}, ${mirrorV ? -1 : 1})`
   const empty = <div className="overlay__placeholder">{startupError ?? 'Open a script in Controls'}</div>
   return (
-    <div className={banner ? 'overlay overlay--banner' : 'overlay'}>
+    <div className={banner ? 'overlay overlay--banner' : 'overlay'} style={{ opacity: snapshot.opacity }}>
       <div className="overlay__drag">
         <div className="overlay__drag-grip" onPointerDown={startGesture} title="Drag to move the overlay" />
         <MiniTransport snapshot={snapshot} />

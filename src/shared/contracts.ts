@@ -1,6 +1,8 @@
 import type { BannerPosition, Bounds, HotkeyCommand } from './types.js'
 
 export const STATE_SCHEMA_VERSION = 2 as const
+// Below this the script is unreadable once opacity fades the text as well.
+export const MIN_OPACITY = 0.2
 
 export type DocumentId = string
 
@@ -93,6 +95,7 @@ export type OverlaySnapshot = Pick<
   | 'playing'
   | 'playbackSessionId'
   | 'seekGeneration'
+  | 'opacity'
   | 'bgDim'
   | 'fontSize'
   | 'fontFamily'
