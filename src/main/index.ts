@@ -17,6 +17,7 @@ import { DraftRepository, MetadataRepository } from './persistence/repositories.
 import { installRendererProtocol, registerRendererScheme } from './platform/renderer-protocol.js'
 import {
   applyOverlayEffects,
+  arrangeWindows,
   broadcastSnapshot,
   broadcastActiveDocument,
   configureWindowRuntime,
@@ -112,10 +113,13 @@ async function bootstrap(): Promise<void> {
   const importer = new DocumentImportService(supervisor)
   const store = new AppStore({ metadata, drafts, restoreInBackground: true })
   let initialized = false
-  const ready = store.initialize(importer).then(() => { initialized = true })
+  const ready = store.initialize(importer).then(() => {
+    initialized = true
+    if (metadata.lastPersistedAt === null) arrangeWindows()
+  })
   const controller = new AppController(store)
-  const hotkeys = new HotkeyManager(store, controller)
   const pacing = new PacingService(store)
+  const hotkeys = new HotkeyManager(store, controller, pacing)
   dependencies = {
     ready,
     store,
@@ -137,7 +141,7 @@ async function bootstrap(): Promise<void> {
       broadcastSnapshot(store.getSnapshot())
     },
     onOverlayVisibilityChanged: (visible) => {
-      if (!quitting && initialized) store.patchState({ overlayVisible: visible })
+      if (!quitting && initialized) broadcastSnapshot(controller.setOverlayVisible(visible))
     },
     isQuitting: () => quitting,
     canCloseControls: () => quitAfterFlush || fatal,
@@ -145,9 +149,10 @@ async function bootstrap(): Promise<void> {
   })
 
   installPermissionPolicy()
-  store.subscribeIssues(() => {
-    sendControlsEvent('storage:issues', store.getIssues())
+  store.subscribeStorage((event) => {
+    if (event !== 'saved') sendControlsEvent('storage:issues', store.getIssues())
     sendControlsEvent('storage:status', store.getStorageStatus())
+    if (event !== 'restored') return
     sendControlsEvent('recovery:changed', store.getUnresolvedDocuments())
     broadcastSnapshot(store.getSnapshot())
     const active = store.getActiveDocument()

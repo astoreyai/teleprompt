@@ -1,4 +1,4 @@
-import { chmod } from 'node:fs/promises'
+import { chmod, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { flipFuses, FuseVersion, FuseV1Options } from '@electron/fuses'
 
@@ -11,10 +11,6 @@ export default async function hardenPackagedElectron(context) {
     context.electronPlatformName === 'linux'
       ? context.packager.executableName
       : context.packager.appInfo.productFilename
-  if (context.electronPlatformName === 'linux') {
-    // Electron archives may extract this helper as world-writable.
-    await chmod(join(context.appOutDir, 'chrome-sandbox'), 0o755)
-  }
   const executablePath = join(context.appOutDir, `${executableName}${extension}`)
   await flipFuses(executablePath, {
     version: FuseVersion.V1,
@@ -32,4 +28,15 @@ export default async function hardenPackagedElectron(context) {
     [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
     [FuseV1Options.WasmTrapHandlers]: true,
   })
+  if (context.electronPlatformName === 'linux') {
+    // Electron's archive can supply 0777 binaries and 0666 data even under umask 022.
+    const root = context.appOutDir
+    await chmod(root, 0o755)
+    for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+      if (!entry.isDirectory() && !entry.isFile()) continue
+      const path = join(entry.parentPath, entry.name)
+      const executable = entry.isDirectory() || ((await stat(path)).mode & 0o111) !== 0
+      await chmod(path, executable ? 0o755 : 0o644)
+    }
+  }
 }

@@ -17,6 +17,8 @@ Teleprompt reads local files and plays them in a transparent overlay. Version 1.
 
 ## Runtime topology
 
+[Implementation map with source locations](architecture.mmd) · [Operator redesign and verification](audits/2026-12-13/IMPLEMENTATION.md)
+
 ```mermaid
 flowchart TB
   subgraph Renderer sandbox
@@ -75,7 +77,15 @@ sequenceDiagram
   S-->>R: content-free snapshot + active content
 ```
 
-Settings use a debounced commit. Import, remove, and reload use critical persistence. A transient metadata failure does not poison later persistence attempts. The Controls footer shows the actual mtime of the last successfully loaded or saved metadata file.
+Settings use a debounced commit. Import, remove, and reload use critical persistence. A transient metadata failure does not poison later persistence attempts. The playlist reports the last successfully loaded or saved metadata timestamp. A timed save sends a storage status update. A playlist mutation publishes the adopted workspace after persistence, and a background restore publishes the updated playlist and recovery information. Both renderers keep the last complete metadata and content pair until ID and revision match.
+
+## Operator and reader
+
+On a fresh profile, Controls and the reader open side by side when the work area is at least 1,776 pixels wide. On narrower displays they stack if at least 900 pixels high, otherwise the reader starts hidden. Saved placements survive launch. **Arrange windows** in Appearance reapplies the layout. Run keeps the transport visible and moves the playlist and setup navigation into a menu at 820 pixels or narrower.
+
+The controller starts a new session on Play, shows the reader and replays a finished script from zero. Hiding pauses and invalidates the session. Showing alone keeps the position paused. Slider and keyboard changes both select manual speed in the range 1–2,000 px/s and clear time and word-rate targets. Custom shortcuts cannot take the fixed cue or clicker keys. The clicker arms only if both Page keys register.
+
+The reader measures travel and cue locations after layout. Full view uses vertical distance between the opening and closing lines. The focus band and padding share the same eye-line, constrained by the line height. Banner view uses flattened horizontal text and the viewport width. Mirroring applies to the viewport. Pacing retains measurements keyed by document ID, revision and mode, including on Controls bootstrap. Both cue buttons and keyboard jumps use these positions.
 
 ## File and parser boundary
 
@@ -91,9 +101,11 @@ The document save service and content-write IPC no longer exist. Atomic writes r
 
 The controls and overlay preloads expose distinct semantic APIs. Each main handler validates its payload and is authorized against a manifest containing allowed roles. Authorization also requires the sender's exact static route and top frame. Subframes, unexpected origins, undeclared channels, and cross-role calls are rejected. Controls receive the content-free workspace snapshot; the overlay projection contains only active ID/format/revision and fields required to render playback, never source/recent paths, hotkeys, or microphone consent.
 
-The overlay owns its animation frame loop. It reports progress every 250 ms using document ID, revision, playback session ID, position, and terminal state. This prevents stale renderer work from mutating a new playback session and avoids cloning complete script bodies at frame rate.
+One overlay clock drives both modes. Countdown precedes motion and elapsed time resets on restart. The overlay normally reports progress at 250 ms intervals, with additional checkpoints for large changes and completion. Each message carries document ID, revision, playback session ID, seek generation, position and terminal state. This prevents stale renderer work from mutating a new playback session and avoids cloning complete script bodies at frame rate.
 
 Document broadcasts record the last successfully sent ID/revision for each window. Repeated settings saves do not resend that body. The small identity cache clears when a renderer starts loading, becomes unavailable, or is disposed; each surface also receives active content directly through bootstrap. No script bodies are retained by the delivery cache.
+
+When a document of at least 500,000 characters is replaced by one at most a quarter as long, both preloads schedule a cache release after 250 ms. The reader schedules a second pass two seconds later for layout resources that outlive the first pass. A new document event or renderer teardown cancels pending work. The reader keeps its playback session and window.
 
 ## Persistence and recovery
 

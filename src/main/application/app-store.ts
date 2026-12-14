@@ -15,6 +15,8 @@ export type DocumentLoader = {
   loadPath(path: string, signal?: AbortSignal): Promise<ImportedDocument>
 }
 
+type StorageEvent = 'saved' | 'restored' | 'issues'
+
 export class AppStore {
   private workspace: DocumentWorkspace
   private candidate: DocumentWorkspace | null = null
@@ -30,7 +32,7 @@ export class AppStore {
   private restoredSelection: { id: DocumentId; scrollPosition: number } | null = null
   private readonly restoredOrder = new Map<string, number>()
   private issues: string[] = []
-  private readonly issueListeners = new Set<() => void>()
+  private readonly storageListeners = new Set<(event: StorageEvent) => void>()
 
   constructor(
     private readonly options: {
@@ -85,7 +87,7 @@ export class AppStore {
           this.issues = [...this.issues, `${reference.name}: ${this.errorMessage(error)}`].slice(-50)
         }
       }
-      if (background) this.notifyStorageStatus()
+      if (background) this.notifyStorageStatus('restored')
     }
     if (first) await restore(first, false)
     if (!requestedActive || !this.workspace.restoreActiveDocument(requestedActive, loaded.parsed.value.state.scrollPosition)) {
@@ -132,9 +134,9 @@ export class AppStore {
 
   cancelRestoration(): void { this.restorationCancelled = true }
 
-  private notifyStorageStatus(): void {
-    for (const listener of this.issueListeners) {
-      try { listener() } catch { /* Notifications do not change persistence outcomes. */ }
+  private notifyStorageStatus(event: StorageEvent = 'saved'): void {
+    for (const listener of this.storageListeners) {
+      try { listener(event) } catch { /* Notifications do not change persistence outcomes. */ }
     }
   }
 
@@ -146,9 +148,9 @@ export class AppStore {
     return [...this.issues]
   }
 
-  subscribeIssues(listener: () => void): () => void {
-    this.issueListeners.add(listener)
-    return () => { this.issueListeners.delete(listener) }
+  subscribeStorage(listener: (event: StorageEvent) => void): () => void {
+    this.storageListeners.add(listener)
+    return () => { this.storageListeners.delete(listener) }
   }
 
   getUnresolvedDocuments(): PersistedDocumentRef[] {
@@ -339,9 +341,7 @@ export class AppStore {
     const message = this.errorMessage(error)
     const issue = `state persistence failed: ${message}`
     this.issues = [...this.issues.filter((existing) => existing !== issue), issue].slice(-50)
-    for (const listener of this.issueListeners) {
-      try { listener() } catch { /* Diagnostic delivery cannot change storage outcomes. */ }
-    }
+    this.notifyStorageStatus('issues')
     return message
   }
 

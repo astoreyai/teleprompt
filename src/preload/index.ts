@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 import type { AppSnapshot, DocumentContent, DocumentFormat, DocumentId, OverlaySnapshot } from '../shared/contracts.js'
-import type { ControlsApi, ControlsBootstrapPayload, OverlayApi, OverlayBootstrapPayload, PreferencePatch } from '../shared/ipc.js'
+import type { ControlsApi, ControlsBootstrapPayload, OverlayGeometry, OverlayApi, OverlayBootstrapPayload, PreferencePatch } from '../shared/ipc.js'
 import type { HotkeyCommand } from '../shared/types.js'
 
 const surface = process.argv
@@ -27,6 +27,14 @@ const trackDocumentMemory = (document: DocumentContent | null): void => {
       releaseTimer = null
       webFrame.clearCache()
       largestSinceRelease = length
+      // The overlay can still hold the previous layout after the first purge.
+      // Give deferred frame disposal one more pass, cancelled on the next file.
+      if (surface === 'overlay') {
+        releaseTimer = setTimeout(() => {
+          releaseTimer = null
+          webFrame.clearCache()
+        }, 2000)
+      }
     }, 250)
   }
 }
@@ -72,6 +80,8 @@ if (surface === 'controls') {
     seek: (position) => ipcRenderer.invoke('playback:seek', position),
     updatePreferences: (patch: PreferencePatch) => ipcRenderer.invoke('preferences:update', patch),
     setOverlayVisible: (visible) => ipcRenderer.invoke('overlay:setVisible', visible),
+    arrangeWindows: () => ipcRenderer.invoke('windows:arrange'),
+    onHotkeyStatus: callback => on<{ failed: string[] }>('hotkeys:statusChanged', callback),
     setClickerArmed: (enabled) => ipcRenderer.invoke('clicker:setArmed', enabled),
     setPresentationArmed: (enabled) =>
       ipcRenderer.invoke('presentation:setArmed', enabled),
@@ -89,7 +99,7 @@ if (surface === 'controls') {
     onActiveDocument,
     onProgress: (callback) => on<number>('playback:progress', callback),
     onOverlayGeometry: (callback) =>
-      on<{ textH: number; viewportH: number }>('overlay:geometry', callback),
+      on<OverlayGeometry>('overlay:geometry', callback),
   }
   contextBridge.exposeInMainWorld('controlsApi', api)
 } else if (surface === 'overlay') {

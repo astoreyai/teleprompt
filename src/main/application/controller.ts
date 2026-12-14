@@ -19,12 +19,29 @@ export class AppController {
   play(): { ok: true; sessionId: string } | { ok: false; reason: 'no-document' } {
     if (!this.store.getActiveDocument()) return { ok: false, reason: 'no-document' }
     const sessionId = this.createSessionId()
+    const replay = this.store.getSnapshot().scrollPosition >= 1
     this.store.patchState({
       playing: true,
+      overlayVisible: true,
+      ...(replay ? { scrollPosition: 0 } : {}),
       playbackSessionId: sessionId,
       seekGeneration: 0,
     })
     return { ok: true, sessionId }
+  }
+
+  setOverlayVisible(visible: boolean): AppSnapshot {
+    return this.store.patchState({
+      overlayVisible: visible,
+      ...(!visible && { playing: false, playbackSessionId: null }),
+    })
+  }
+
+  setManualSpeed(speed: number): AppSnapshot {
+    return this.store.patchState({
+      scrollSpeed: Math.max(1, Math.min(2000, speed)),
+      targetMode: null, targetDurationSec: null, targetWpm: null,
+    })
   }
 
   pause(): AppSnapshot {

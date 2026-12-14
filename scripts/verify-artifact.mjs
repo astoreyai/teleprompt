@@ -4,6 +4,15 @@ import { join, resolve } from 'node:path'
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses'
 
 const appDirectory = resolve(process.argv[2] ?? 'release/linux-unpacked')
+if (process.platform === 'linux') {
+  const paths = [appDirectory]
+  for (const entry of await readdir(appDirectory, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile() || entry.isDirectory()) paths.push(join(entry.parentPath, entry.name))
+  }
+  for (const path of paths) {
+    if ((await stat(path)).mode & 0o022) throw new Error(`group or world writable: ${path}`)
+  }
+}
 const entries = await readdir(appDirectory, { withFileTypes: true })
 const candidates = []
 for (const entry of entries) {

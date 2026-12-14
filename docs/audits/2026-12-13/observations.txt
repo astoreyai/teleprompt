@@ -1,0 +1,344 @@
+Teleprompt 1.1.1 / 14a5349682313683c2fe5a9f7a493e9edcdc3fb5
+2026-12-13, Linux Xvfb 1600x1000, fresh configuration directories
+Electron local build, Playwright over the Chromium debugging protocol, xdotool
+NASA captions / test/fixtures/public/nasa-atom-alaska.srt
+SHA256 de6aa1f1452ed3d09e57b5f1932f3f6cccbf1519f748d189a5c82b33e0caa34c
+Each rectangle lists x, y, width, height, scrollWidth and scrollHeight in CSS pixels.
+Positions are fractions of total scroll travel. Speeds are pixels per second.
+
+Baseline / npm run check, exit 0
+
+> teleprompt@1.1.1 check
+> npm run typecheck && npm run test && npm run build
+
+
+> teleprompt@1.1.1 typecheck
+> tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json
+
+
+> teleprompt@1.1.1 test
+> node scripts/check-release-qualification.mjs && vitest run
+
+
+ RUN  v4.1.12 /tmp/tpaudit.Eua1Bh
+
+
+ Test Files  31 passed (31)
+      Tests  116 passed (116)
+   Start at  00:21:05
+   Duration  7.48s (transform 2.13s, setup 2.20s, import 3.70s, tests 15.02s, environment 3ms)
+
+
+> teleprompt@1.1.1 build
+> electron-vite build
+
+vite v7.3.7 building ssr environment for production...
+transforming...
+✓ 38 modules transformed.
+rendering chunks...
+out/main/parser-worker.js   16.27 kB
+out/main/index.js          118.89 kB
+✓ built in 169ms
+vite v7.3.7 building ssr environment for production...
+transforming...
+✓ 1 modules transformed.
+rendering chunks...
+out/preload/index.js  5.20 kB
+✓ built in 10ms
+vite v7.3.7 building client environment for production...
+transforming...
+✓ 41 modules transformed.
+rendering chunks...
+../../out/renderer/overlay.html                        0.67 kB
+../../out/renderer/controls.html                       0.68 kB
+../../out/renderer/assets/overlay-BEH69C91.css         7.87 kB
+../../out/renderer/assets/controls-D0h_kD0o.css       13.82 kB
+../../out/renderer/assets/controls-fkbiaoeh.js        49.09 kB
+../../out/renderer/assets/overlay-BZapwZWT.js        145.16 kB
+../../out/renderer/assets/ErrorBoundary-D4aqDDpF.js  229.32 kB
+✓ built in 392ms
+
+First session / launch, playback, speed adjustment, hidden start, resize
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+native Window 2097155
+  Position: 80,80 (screen: 0)
+  Geometry: 1100x760
+Window 2097168
+  Position: 100,100 (screen: 0)
+  Geometry: 900x600
+
+load {
+  '.controls': [ 0, 0, 1100, 732, 1100, 732 ],
+  '.transport': [ 280, 0, 820, 53, 820, 52 ],
+  '.script-preview': [ 280, 53, 820, 205, 820, 204 ],
+  '.panels': [ 280, 258, 820, 445, 805, 1520 ],
+  '.status': [ 280, 703, 820, 29, 820, 28 ],
+  '.panel:last-child': [ 296, 1718.046875, 773, 44, 771, 42 ]
+} {
+  speed: 60,
+  target: null,
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1742,
+  transform: 'translateY(0px) scale(1, 1)',
+  chrono: '⏱ 00:00\n·\n→ 00:19\n·\n236 wpm',
+  countdown: undefined,
+  hidden: false
+}
+countdown {
+  speed: 60,
+  target: null,
+  playing: true,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1742,
+  transform: 'translateY(0px) scale(1, 1)',
+  chrono: '⏱ 00:00\n·\n→ 00:19\n·\n236 wpm',
+  countdown: '2',
+  hidden: false
+}
+restart {
+  speed: 60,
+  target: null,
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1742,
+  transform: 'translateY(0px) scale(1, 1)',
+  chrono: '⏱ 00:02\n·\n→ 00:19\n·\n236 wpm',
+  countdown: undefined,
+  hidden: false
+}
+banner {
+  speed: 60,
+  target: null,
+  playing: true,
+  pos: 0.0030544242873009986,
+  visible: true,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 59,
+  transform: 'translateX(857.004px) scale(1, 1)',
+  chrono: undefined,
+  countdown: undefined,
+  hidden: false
+}
+target {
+  speed: 228.4,
+  target: 'duration',
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '228'
+}
+speed up {
+  speed: 238.4,
+  target: 'duration',
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '238'
+}
+shadow off {
+  speed: 228.4,
+  target: 'duration',
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '228'
+}
+hidden {
+  speed: 60,
+  target: null,
+  playing: true,
+  pos: 0,
+  visible: false,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1742,
+  transform: 'translateY(0px) scale(1, 1)',
+  chrono: '⏱ 00:00\n·\n→ 00:19\n·\n236 wpm',
+  countdown: undefined,
+  hidden: false
+}
+shown {
+  speed: 60,
+  target: null,
+  playing: true,
+  pos: 0.01400700525394038,
+  visible: true,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1742,
+  transform: 'translateY(-29.994px) scale(1, 1)',
+  chrono: '⏱ 00:01\n·\n→ 00:18\n·\n236 wpm',
+  countdown: undefined,
+  hidden: false
+}
+play at end {
+  speed: 60,
+  target: null,
+  playing: false,
+  pos: 1,
+  visible: true,
+  clicker: false,
+  slider: '60'
+} {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1742,
+  transform: 'translateY(-1142px) scale(1, 1)',
+  chrono: '⏱ 00:01\n·\n→ 00:00\n·\n236 wpm',
+  countdown: undefined,
+  hidden: false
+}
+resize 800 {
+  '.controls': [ 0, 0, 800, 572, 800, 572 ],
+  '.transport': [ 220, 0, 580, 53, 580, 52 ],
+  '.script-preview': [ 220, 53, 580, 209.15625, 580, 208 ],
+  '.panels': [ 220, 262.15625, 580, 250.84375, 565, 2288 ],
+  '.status': [ 220, 513, 580, 59, 580, 58 ],
+  '.panel:last-child': [ 236, 2490.34375, 533, 44, 531, 42 ]
+}
+resize 560 {
+  '.controls': [ 0, 0, 545, 332, 545, 420 ],
+  '.transport': [ 0, 180, 545, 53, 545, 52 ],
+  '.script-preview': [ 0, 233, 545, 141.953125, 545, 141 ],
+  '.panels': [ 0, 374.953125, 545, 32, 530, 2288 ],
+  '.status': [ 0, 406.953125, 545, 13, 545, 47 ],
+  '.panel:last-child': [ 16, 2603.140625, 498, 44, 496, 42 ]
+}
+
+Second complete session / controls reload, speed limits, clicker collision, hiding during play, focus mask
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+initial The estimate appears after the overlay measures the script.
+changed 75 words · 0:19 at 232 WPM
+reload The estimate appears after the overlay measures the script. {
+  start: 'NASA’s DC-8 is on its second tour to sur',
+  end: 's usual for this time of year.',
+  height: 1766,
+  transform: 'translateY(0px) scale(1, 1)',
+  chrono: '⏱ 00:00\n·\n→ 00:19\n·\n232 wpm',
+  countdown: undefined,
+  hidden: false
+}
+changed back 75 words · 0:19 at 236 WPM
+fast target {
+  speed: 571,
+  target: 'duration',
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '400'
+}
+speed up {
+  speed: 400,
+  target: 'duration',
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '400'
+}
+bound PageDown
+armed {
+  speed: 60,
+  target: null,
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: true,
+  slider: '60'
+} { failed: [ 'PageDown' ] } PAUSED
+overlay visible
+clicker armed
+nasa-atom-alaska.srt
+Playlist/settings saved 12:22:56 AM 0
+step {
+  speed: 60,
+  target: null,
+  playing: true,
+  pos: 0.014008791593695271,
+  visible: true,
+  clicker: true,
+  slider: '60'
+}
+after disarm {
+  speed: 60,
+  target: null,
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '60'
+}
+running hide show 0.05428896672504376 0.05428896672504376 0.1856269702276707
+focus [ 244, [ 0, 487.59375 ], [ 532.390625, 600 ] ]
+
+Native pointer test / Play at the same screen coordinates before and after hiding the overlay
+[ 'teleprompt://app/overlay.html', 'teleprompt://app/controls.html' ]
+WINDOW=2097155
+X=80
+Y=80
+WIDTH=1100
+HEIGHT=760
+SCREEN=0
+ { x: 296, y: 12, width: 49.34375, height: 28 }
+point 401 134 Window 2097155
+  Position: 80,80 (screen: 0)
+  Geometry: 1100x760
+Window 2097159
+  Position: 100,100 (screen: 0)
+  Geometry: 900x600
+
+pointer x:401 y:134 screen:0 window:2097159
+
+{
+  speed: 60,
+  target: null,
+  playing: false,
+  pos: 0,
+  visible: true,
+  clicker: false,
+  slider: '60'
+}
+pointer x:401 y:134 screen:0 window:2097155
+
+{
+  speed: 60,
+  target: null,
+  playing: true,
+  pos: 0,
+  visible: false,
+  clicker: false,
+  slider: '60'
+}

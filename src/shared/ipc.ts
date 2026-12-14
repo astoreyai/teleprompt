@@ -28,6 +28,7 @@ export type ControlsBootstrapPayload = {
   snapshot: AppSnapshot
   activeDocument: DocumentContent | null
   storageStatus: { lastPersistedAt: number | null; restoring: boolean }
+  geometry: OverlayGeometry | null
   startupIssues: string[]
   unresolvedDocuments: Omit<DocumentMeta, 'saveMode'>[]
 }
@@ -87,7 +88,9 @@ export type ControlsApi = {
   seek(position: number): Promise<void>
   updatePreferences(patch: PreferencePatch): Promise<AppSnapshot>
   setOverlayVisible(visible: boolean): Promise<void>
-  setClickerArmed(enabled: boolean): Promise<void>
+  arrangeWindows(): Promise<void>
+  setClickerArmed(enabled: boolean): Promise<{ failed: string[] }>
+  onHotkeyStatus(callback: (status: { failed: string[] }) => void): () => void
   setPresentationArmed(enabled: boolean): Promise<void>
   updateHotkeys(bindings: Record<HotkeyCommand, string>): Promise<void>
   getHotkeyStatus(): Promise<{ failed: string[] }>
@@ -101,7 +104,7 @@ export type ControlsApi = {
   onSnapshot(callback: (snapshot: AppSnapshot) => void): () => void
   onActiveDocument(callback: (document: DocumentContent | null) => void): () => void
   onProgress(callback: (position: number) => void): () => void
-  onOverlayGeometry(callback: (geometry: { textH: number; viewportH: number }) => void): () => void
+  onOverlayGeometry(callback: (geometry: OverlayGeometry) => void): () => void
 }
 
 export type OverlayApi = {
@@ -132,6 +135,7 @@ export type OverlayGeometry = {
   documentId: DocumentId
   revision: number
   bannerMode: boolean
+  cuePositions: number[]
   textH: number
   viewportH: number
 }

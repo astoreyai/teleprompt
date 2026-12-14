@@ -41,7 +41,7 @@ export function SettingsPanel({
   }
 
   return (
-    <Panel title="Preferences & diagnostics" defaultCollapsed>
+    <Panel title="Preferences & diagnostics">
       <div className="button-row">
         <button
           type="button"

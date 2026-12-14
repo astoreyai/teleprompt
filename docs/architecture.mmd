@@ -1,0 +1,110 @@
+flowchart TD
+%% @flowchart
+%% Teleprompt for Linux. Read from startup through the two windows to shared state and local files.
+%% Arrows show calls or the named data flow. Rounded boxes are running parts, cylinders are stored
+%% data and the hexagon is an external program. The pill marks the entry point.
+    boot([Electron startup]) --> win(Window lifecycle)
+    boot --> store
+    boot --> hot
+    subgraph views [Sandboxed windows]
+        controls(Operator controls) --> cp(Controls bridge)
+        controls --> run(Run and setup panels)
+        controls --> pair(Revision matching)
+        overlay(Reading overlay) --> pair
+        overlay --> clock(Playback clock)
+        overlay --> op(Overlay bridge)
+        clock -->|checkpoints| op
+    end
+    win -->|playlist and active script| controls
+    win -->|display state and active script| overlay
+    cp -->|commands| ipc
+    op -->|progress and measurements| ipc
+    subgraph core [Electron main process]
+        ipc(Authorized messages) --> ctl(Playback controller)
+        ipc --> hot(Global shortcuts)
+        ipc --> pace(Pacing)
+        ipc --> store(Workspace service)
+        ipc --> win
+        hot --> ctl
+        hot --> pace
+        hot --> store
+        hot --> win
+        ctl --> store
+        pace --> store
+        store --> docs(Document workspace)
+        store --> repo(Recovery and persistence)
+        store -->|storage updates via startup| win
+    end
+    ipc -->|open| imp
+    store -->|restore or reload| imp
+    subgraph ingest [Document import]
+        imp(Import service) --> read(Bounded file reader)
+        imp --> sup(Parser supervisor)
+        sup --> worker(Parser utility process)
+    end
+    read --> files[(User scripts)]
+    repo --> local[(Metadata and legacy drafts)]
+    hot --> driver(Presentation driver)
+    driver --> x11{{xdotool on X11}}
+
+%% @boot
+%% `src/main/index.ts` starts one app instance, configures the private renderer origin, constructs
+%% services and loads the workspace. It coordinates shutdown, crash reporting and storage events.
+%% @win
+%% `src/main/windows.ts` creates both windows, applies overlay effects and schedules bounded recovery.
+%% Fresh profiles get disjoint windows or a hidden reader. It sends snapshots and separately sends active content when the document ID or revision changes.
+%% @controls
+%% `src/renderer/src/controls/Controls.tsx` manages playlist actions, the read-only preview, playback,
+%% settings and recovery notices. Its preview shows up to 32,768 characters.
+%% @run
+%% PacingPanel.tsx shows measured time and speed. Appearance.tsx, HotkeysPanel.tsx and
+%% SettingsPanel.tsx separate setup from the fixed transport. Compact controls use a menu.
+%% @pair
+%% Each renderer uses its own instance of shared/use-document.ts. The document ID and revision
+%% must match the metadata before new content appears.
+%% @clock
+%% overlay/use-playback.ts runs one animation loop across both reading modes. It handles countdown,
+%% elapsed time, local motion and checkpoint delivery for the active playback session.
+%% @overlay
+%% `src/renderer/src/overlay/Overlay.tsx` measures travel, cue locations and the focus line.
+%% Full view scrolls vertically. Banner view moves a single flattened line horizontally.
+%% @cp
+%% `src/preload/index.ts` exposes the controls API for files, preferences and playback.
+%% @op
+%% The overlay branch of `src/preload/index.ts` exposes playback, window gestures and measurements.
+%% It schedules a second cache release after large-to-small file changes, cancelled on new content.
+%% @ipc
+%% `src/main/ipc.ts` checks the sending window, top frame, route, role and input before calling services.
+%% @ctl
+%% `src/main/application/controller.ts` owns play, pause, seek and restart. It checks the session,
+%% document, revision and seek generation before accepting progress from the overlay.
+%% @hot
+%% `src/main/hotkeys.ts` registers desktop keys for playback, cue jumps, clicker steps and window actions.
+%% @pace
+%% `src/main/pacing.ts` uses measured travel and word count to calculate speed for a time or word-rate target.
+%% @store
+%% `src/main/application/app-store.ts` restores selected content first, queues playlist changes and saves
+%% candidate metadata before adopting a new workspace. Timed saves publish storage status only.
+%% @docs
+%% `src/main/domain/workspace.ts` holds script bodies in memory and projects metadata for the playlist.
+%% @repo
+%% `src/main/persistence/repositories.ts` reads primary, backup and legacy state. It saves metadata
+%% through `src/main/files/atomic-write.ts` and reads existing recovery drafts.
+%% @imp
+%% `src/main/documents/import-service.ts` limits concurrency, classifies files, hashes input and
+%% returns the parsed document to the caller.
+%% @read
+%% `src/main/files/safe-reader.ts` checks the input file and enforces the byte limit before parsing.
+%% @sup
+%% `src/main/parser/supervisor.ts` handles response, timeout, cancellation and process exit.
+%% `electron-adapter.ts` starts the child and samples memory use.
+%% @worker
+%% `src/main/parser/worker.ts` runs the format parsers in `parser-core.ts` outside the main process.
+%% @files
+%% Local documents remain read-only. Loading and reloading go through the same importer.
+%% @local
+%% The Electron user data directory holds state version 2, a backup and older recovery data.
+%% @driver
+%% `src/main/presentation.ts` checks platform support and requests a left or right key when armed.
+%% @x11
+%% The system xdotool executable sends that key to the focused application.

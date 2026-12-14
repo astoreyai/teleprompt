@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, screen, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AppSnapshot, DocumentContent } from '../shared/contracts.js'
-import type { RendererRole } from '../shared/ipc.js'
+import type { OverlayGeometry, RendererRole } from '../shared/ipc.js'
 import type { Bounds } from '../shared/types.js'
 import { RendererRecoveryPolicy, type RendererExitReason } from './lifecycle/recovery-policy.js'
 import { logCrash } from './log.js'
@@ -354,12 +354,12 @@ export function sendProgress(position: number): void {
   sendToWindow(windows.controls, 'playback:progress', position)
 }
 
-export function sendOverlayGeometry(geometry: { textH: number; viewportH: number }): void {
+export function sendOverlayGeometry(geometry: OverlayGeometry): void {
   sendToWindow(windows.controls, 'overlay:geometry', geometry)
 }
 
 export function sendControlsEvent(
-  channel: 'app:closing' | 'storage:issues' | 'storage:status' | 'recovery:changed',
+  channel: 'hotkeys:statusChanged' | 'app:closing' | 'storage:issues' | 'storage:status' | 'recovery:changed',
   payload: unknown,
 ): void {
   sendToWindow(windows.controls, channel, payload)
@@ -405,6 +405,34 @@ export function focusControls(): void {
   if (win.isMinimized()) win.restore()
   win.show()
   win.focus()
+}
+
+// Preserve the default reading width to avoid excessive reflow on long scripts.
+// Stack the windows if needed. On small screens keep transport clear for Show and play.
+export function arrangeWindows(): void {
+  const { workArea: work } = screen.getDisplayMatching(getRuntime().getSnapshot().controlsBounds)
+  const gap = 12
+  const readerWidth = Math.min(900, work.width - 4 * gap)
+  const sideBySide = work.width >= 840 + readerWidth + 3 * gap
+  const stacked = !sideBySide && work.height >= 900
+  const width = Math.min(1100, work.width - (sideBySide ? readerWidth + 3 * gap : 2 * gap))
+  const height = Math.min(760, stacked ? Math.floor(work.height * 0.6) : work.height - 4 * gap)
+  const controls = clampToDisplay({ x: work.x + gap, y: work.y + 3 * gap, width, height }, 'controls')
+  const overlay = clampToDisplay({
+    x: sideBySide ? controls.x + width + gap : controls.x + Math.round((width - readerWidth) / 2),
+    y: stacked ? controls.y + height + gap : sideBySide ? controls.y : controls.y + 70,
+    width: readerWidth,
+    height: Math.min(600, stacked ? work.height - height - 5 * gap : sideBySide ? height : height - 170),
+  }, 'overlay')
+  const runtime = getRuntime()
+  runtime.updateBounds('controlsBounds', controls)
+  runtime.updateBounds('overlayBounds', overlay)
+  windows.controls?.setBounds(controls)
+  windows.overlay?.setBounds(overlay)
+  if (!sideBySide && !stacked) {
+    runtime.onOverlayVisibilityChanged(false)
+    windows.overlay?.hide()
+  }
 }
 
 export function setOverlayVisible(visible: boolean): void {

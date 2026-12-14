@@ -61,8 +61,8 @@ body,
   border: 1px solid transparent;
   border-radius: 4px;
   color: rgba(255, 255, 255, 0.85);
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   font-size: 12px;
   line-height: 1;
   display: flex;
@@ -111,11 +111,10 @@ body,
   position: absolute;
   left: 0;
   right: 0;
-  padding: 40vh 8vw 60vh 8vw;
+  padding: 0 8vw;
   white-space: pre-wrap;
   word-break: break-word;
   text-align: left;
-  line-height: 1.4;
   font-weight: 600;
   letter-spacing: 0.01em;
   will-change: transform;
@@ -136,7 +135,7 @@ body,
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 80, 80, 0.9) 20%, rgba(255, 80, 80, 0.9) 80%, transparent);
+  background: linear-gradient(90deg, #ff6262, transparent 7%, transparent 93%, #ff6262);
   pointer-events: none;
   z-index: 3;
 }
@@ -455,3 +454,17 @@ body,
     animation: none;
   }
 }
+
+.overlay__drag-grip::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: 10px auto;
+  background: #ffffff60;
+  border-radius: 4px;
+}
+
+.overlay__text--md > :first-child { margin-top: 0 }
+.overlay__text--md > :last-child { margin-bottom: 0 }
+.overlay__text--md [data-cue-index] { display: inline-block; width: 0 }

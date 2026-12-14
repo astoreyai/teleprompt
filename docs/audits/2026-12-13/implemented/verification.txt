@@ -1,0 +1,331 @@
+Teleprompt Linux x64 • 2026-12-13 • local build based on 14a5349
+Node 24.19.0 • Xvfb • Electron 43.8.4 • isolated profiles
+Checks below reference the same app.asar. Baseline rows apply to the original binary.
+
+Baseline npm run check • exit 0 • 31 test files, 116 tests passed (see ../observations.txt)
+Baseline packaged suite • exit 0
+  22 passed (1.4m)
+
+npm run check • exit 0
+ Test Files  31 passed (31)
+      Tests  116 passed (116)
+
+npm run test:real • exit 0
+ Test Files  31 passed (31)
+      Tests  116 passed (116)
+
+npm run check:release • exit 0
+11 moderate severity vulnerabilities
+ Test Files  31 passed (31)
+      Tests  116 passed (116)
+All files          |   86.71 |    82.69 |   87.23 |   92.46 |
+  ✓  12 e2e/operator.spec.ts:32:1 › native first click reaches Play, hiding pauses and compact controls remain reachable (1.8s)
+  ✓  13 e2e/operator.spec.ts:69:1 › reserved shortcuts, clicker ownership and manual overrides use the same rules (793ms)
+  ✓  14 e2e/operator.spec.ts:105:1 › mirroring preserves reading order and the eye-line follows first and last words (835ms)
+  ✓  15 e2e/operator.spec.ts:141:1 › both modes honor countdown, restart, replay and controls reload (7.4s)
+  ✓  16 e2e/operator.spec.ts:169:1 › cue jumps follow measured layout, including after a change in type size (736ms)
+  ✓  17 e2e/operator.spec.ts:201:1 › a second application holding Page Up leaves both clicker keys unarmed (1.1s)
+  28 passed (1.8m)
+
+npm run test:e2e -- e2e/memory.spec.ts -g "new file" --repeat-each=20 --retries=0 • exit 0
+  20 passed (2.0m)
+
+npm run test:soak -- --retries=0 • exit 0
+  ✓  12 e2e/operator.spec.ts:32:1 › native first click reaches Play, hiding pauses and compact controls remain reachable (1.6s)
+  ✓  13 e2e/operator.spec.ts:69:1 › reserved shortcuts, clicker ownership and manual overrides use the same rules (858ms)
+  ✓  14 e2e/operator.spec.ts:105:1 › mirroring preserves reading order and the eye-line follows first and last words (1.1s)
+  ✓  15 e2e/operator.spec.ts:141:1 › both modes honor countdown, restart, replay and controls reload (7.5s)
+  ✓  16 e2e/operator.spec.ts:169:1 › cue jumps follow measured layout, including after a change in type size (751ms)
+  ✓  17 e2e/operator.spec.ts:201:1 › a second application holding Page Up leaves both clicker keys unarmed (1.1s)
+  ✓  40 e2e/operator.spec.ts:32:1 › native first click reaches Play, hiding pauses and compact controls remain reachable (1.5s)
+  ✓  41 e2e/operator.spec.ts:69:1 › reserved shortcuts, clicker ownership and manual overrides use the same rules (647ms)
+  ✓  42 e2e/operator.spec.ts:105:1 › mirroring preserves reading order and the eye-line follows first and last words (674ms)
+  ✓  43 e2e/operator.spec.ts:141:1 › both modes honor countdown, restart, replay and controls reload (7.3s)
+  ✓  44 e2e/operator.spec.ts:169:1 › cue jumps follow measured layout, including after a change in type size (556ms)
+  ✓  45 e2e/operator.spec.ts:201:1 › a second application holding Page Up leaves both clicker keys unarmed (1.1s)
+  ✓  68 e2e/operator.spec.ts:32:1 › native first click reaches Play, hiding pauses and compact controls remain reachable (1.5s)
+  ✓  69 e2e/operator.spec.ts:69:1 › reserved shortcuts, clicker ownership and manual overrides use the same rules (625ms)
+  ✓  70 e2e/operator.spec.ts:105:1 › mirroring preserves reading order and the eye-line follows first and last words (654ms)
+  ✓  71 e2e/operator.spec.ts:141:1 › both modes honor countdown, restart, replay and controls reload (7.4s)
+  ✓  72 e2e/operator.spec.ts:169:1 › cue jumps follow measured layout, including after a change in type size (615ms)
+  ✓  73 e2e/operator.spec.ts:201:1 › a second application holding Page Up leaves both clicker keys unarmed (1.0s)
+  84 passed (5.3m)
+
+npm run test:stress • exit 0
+  1 passed (5.2m)
+{
+  "appAsarSha256": "7800dfec5be756c0148d715b547300fe92d2378ccfe8d7c98f28d7bc8e74b652",
+  "inputs": [
+    {
+      "name": "typescript.js",
+      "length": 9112572,
+      "bannerLength": 8059424,
+      "bytes": 9112572,
+      "mtime": "2026-12-13T06:47:03.688Z",
+      "sha256": "3ae902c92cc44dace175c0e69e13a4b0899f6983c6121d76b9ab8dd5795e7675"
+    },
+    {
+      "name": "typescript.d.ts",
+      "length": 588085,
+      "bannerLength": 485025,
+      "bytes": 588085,
+      "mtime": "2026-12-13T06:47:03.964Z",
+      "sha256": "e134052a6b1ded61693b4037f615dc72f14e2881e79c1ddbff6c514c8a516b05"
+    },
+    {
+      "name": "README.md",
+      "length": 6679,
+      "bannerLength": 6626,
+      "bytes": 6681,
+      "mtime": "2026-10-29T04:36:44.789Z",
+      "sha256": "a847831d48e19b95fe9e73f32fef30b9b3ee8344557ecc6c2361bdae98c814be"
+    },
+    {
+      "name": "SECURITY.md",
+      "length": 4508,
+      "bannerLength": 4493,
+      "bytes": 4508,
+      "mtime": "2026-09-05T03:19:12.221Z",
+      "sha256": "9a29063e3e8ea204c01b51abbb45174f997faa45648cd85c0d8835e862cd61c1"
+    }
+  ],
+  "importBurst": {
+    "admitted": 18,
+    "refused": 6
+  },
+  "iterations": 157,
+  "elapsedMs": 306111,
+  "iterationLatencyMs": {
+    "count": 157,
+    "median": 259.75575700000627,
+    "p95": 5705.867064999999,
+    "max": 7944.496373
+  },
+  "selectionLatencyMs": {
+    "count": 157,
+    "median": 38.773144000035245,
+    "p95": 587.3181429999968,
+    "max": 834.767636999999
+  },
+  "sourceFilesUnchanged": true,
+  "restoredSelectionAndSettings": true,
+  "passed": true
+}
+Peak private bytes sampled across app processes 1659957248
+
+npm audit --omit=dev
+found 0 vulnerabilities
+
+Artifact verification
+> teleprompt@1.1.1 verify:artifact
+> node scripts/verify-artifact.mjs release/linux-unpacked
+
+artifact layout and fuse settings verified (Linux ASAR runtime integrity is not enforced): release/linux-unpacked/teleprompt
+
+Extracted application and unpacked build
+7800dfec5be756c0148d715b547300fe92d2378ccfe8d7c98f28d7bc8e74b652  deb/opt/Teleprompt/resources/app.asar
+7800dfec5be756c0148d715b547300fe92d2378ccfe8d7c98f28d7bc8e74b652  tar/teleprompt-1.1.1/resources/app.asar
+7800dfec5be756c0148d715b547300fe92d2378ccfe8d7c98f28d7bc8e74b652  squashfs-root/resources/app.asar
+7800dfec5be756c0148d715b547300fe92d2378ccfe8d7c98f28d7bc8e74b652  release/linux-unpacked/resources/app.asar
+
+Baseline 8-second read
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+{
+  events: { snapshots: 8, documents: 1, progress: 32, storage: 7 },
+  uniqueSaveTimes: 7,
+  position: 0.4159203152364295
+}
+
+Updated 8-second read
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+{
+  events: { snapshots: 1, documents: 0, progress: 32, storage: 7 },
+  uniqueSaveTimes: 7,
+  position: 0.4390548837209329
+}
+
+Manual speed, hide and resume, natural end and replay
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+manual override false {
+  visible: true,
+  playing: false,
+  position: 0,
+  mode: 'duration',
+  speed: 215,
+  seconds: 5
+} {
+  visible: true,
+  playing: false,
+  position: 0,
+  mode: null,
+  speed: 225,
+  seconds: 4.777777777777778
+}
+pause and resume false 1 0.5833 0.5833 1
+natural end and replay false {
+  visible: true,
+  playing: false,
+  position: 1,
+  mode: 'duration',
+  speed: 1075,
+  seconds: 1
+} {
+  visible: true,
+  playing: true,
+  position: 0.11670000000000073,
+  mode: 'duration',
+  speed: 1075,
+  seconds: 1
+}
+manual override true {
+  visible: true,
+  playing: false,
+  position: 0,
+  mode: 'duration',
+  speed: 2000,
+  seconds: 5.402
+} {
+  visible: true,
+  playing: false,
+  position: 0,
+  mode: null,
+  speed: 2000,
+  seconds: 5.402
+}
+pause and resume true 5.402 0.0956312476860422 0.0956312476860422 0.14498333950388742
+natural end and replay true {
+  visible: true,
+  playing: false,
+  position: 1,
+  mode: 'duration',
+  speed: 2000,
+  seconds: 5.402
+} {
+  visible: true,
+  playing: true,
+  position: 0.003072935949648346,
+  mode: 'duration',
+  speed: 2000,
+  seconds: 5.402
+}
+
+Cumulative mirror readings in CSS pixels. maxEye compares the first and last glyph center with the top of the guide.
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+{
+  bannerMode: false,
+  fontSize: 24,
+  eyeLinePosition: 0.05,
+  count: 12,
+  maxDrift: 0,
+  maxEye: 2.375
+}
+{
+  bannerMode: false,
+  fontSize: 24,
+  eyeLinePosition: 0.4,
+  count: 24,
+  maxDrift: 0,
+  maxEye: 2.375
+}
+{
+  bannerMode: false,
+  fontSize: 24,
+  eyeLinePosition: 0.95,
+  count: 36,
+  maxDrift: 0,
+  maxEye: 2.375
+}
+{
+  bannerMode: false,
+  fontSize: 72,
+  eyeLinePosition: 0.05,
+  count: 48,
+  maxDrift: 0,
+  maxEye: 2.890625
+}
+{
+  bannerMode: false,
+  fontSize: 72,
+  eyeLinePosition: 0.4,
+  count: 60,
+  maxDrift: 0,
+  maxEye: 2.90625
+}
+{
+  bannerMode: false,
+  fontSize: 72,
+  eyeLinePosition: 0.95,
+  count: 72,
+  maxDrift: 0,
+  maxEye: 2.90625
+}
+{
+  bannerMode: true,
+  fontSize: 24,
+  eyeLinePosition: 0.4,
+  count: 84,
+  maxDrift: 0,
+  maxEye: 2.90625
+}
+{
+  bannerMode: true,
+  fontSize: 72,
+  eyeLinePosition: 0.4,
+  count: 96,
+  maxDrift: 0,
+  maxEye: 2.90625
+}
+
+Extracted binaries at 1024x768. Columns are visible, playing, position and banner mode.
+deb/opt/Teleprompt/teleprompt
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+initial [ false, false, 0, false ]
+started [ true, true, 0.02883906976744185, false ]
+switched [ true, true, 0.04537619710184865, true ]
+paused [ true, false, 0.04537619710184865, true ]
+after countdown [ true, true, 0.0028694927804516833, true ]
+tar/teleprompt-1.1.1/teleprompt
+[ 'teleprompt://app/overlay.html', 'teleprompt://app/controls.html' ]
+initial [ false, false, 0, false ]
+started [ true, true, 0.029771162790697664, false ]
+switched [ true, true, 0.045468940530208515, true ]
+paused [ true, false, 0.045468940530208515, true ]
+after countdown [ true, true, 0.0029622362088115493, true ]
+squashfs-root/teleprompt
+[ 'teleprompt://app/overlay.html', 'teleprompt://app/controls.html' ]
+initial [ false, false, 0, false ]
+started [ true, true, 0.03069209302325581, false ]
+switched [ true, true, 0.045463359134859695, true ]
+paused [ true, false, 0.045463359134859695, true ]
+after countdown [ true, true, 0.0028694927804516833, true ]
+
+Additional narrow screens. Same columns.
+560x360
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+initial [ false, false, 0, false ]
+started [ true, true, 0.016417650076962543, false ]
+switched [ true, true, 0.027276068254309803, true ]
+paused [ true, false, 0.027276068254309803, true ]
+after countdown [ true, true, 0.0029763824884792628, true ]
+1366x768
+[ 'teleprompt://app/controls.html', 'teleprompt://app/overlay.html' ]
+initial [ false, false, 0, false ]
+started [ true, true, 0.029765581395348822, false ]
+switched [ true, true, 0.04537117105637022, true ]
+paused [ true, false, 0.04537117105637022, true ]
+after countdown [ true, true, 0.002868937430581263, true ]
+
+Additional preference import with a synthetic test-only reserved binding • exit 0
+  ✓  1 e2e/import-conflict.spec.ts:15:1 › native preference import rejects reserved key without applying other preferences (2.1s)
+
+Local package SHA256 sums
+e4bf09f112fa3ea03046899983485a9cd36a9471adf966260a775a9977fe09d7  Teleprompt-1.1.1-x86_64.AppImage
+8b0adbfac3b619b0df97fdb46f7307bd25008bce2b1208d32ab9855dd87ea943  teleprompt_1.1.1_amd64.deb
+57589747500fc461522cf42e24d555bfe654587fc7d30eefd400c88224a19b02  teleprompt-1.1.1.tar.gz
+
+Final Linux packages after permission normalization, 13 December 2026
+4d0c9bdcc22e5236cdfb51e121da946ec2496b1f6a4c613223e7743a3847e925  Teleprompt-1.1.1-x86_64.AppImage
+6d7acbb58771b08ca9c1c53567907760751a4ad3650015d340289724001d1b9c  teleprompt_1.1.1_amd64.deb
+86aee2c2f8ed69e91aa42ff7513cd229d7449ec4598dcc919fd185b64e342eff  teleprompt-1.1.1.tar.gz
+Installed app.asar  7800dfec5be756c0148d715b547300fe92d2378ccfe8d7c98f28d7bc8e74b652
+Installed npm run test:e2e -- --retries=0 • 28 passed • exit 0

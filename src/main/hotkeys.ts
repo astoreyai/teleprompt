@@ -1,5 +1,5 @@
 import { globalShortcut } from 'electron'
-import { parseCues } from '../shared/cues.js'
+import type { PacingService } from './pacing.js'
 import { DEFAULT_HOTKEYS, type HotkeyCommand } from '../shared/types.js'
 import type { AppStore } from './application/app-store.js'
 import type { AppController } from './application/controller.js'
@@ -9,21 +9,43 @@ import {
   broadcastActiveDocument,
   broadcastSnapshot,
   setOverlayVisible,
+  sendControlsEvent,
 } from './windows.js'
 
 const CLICKER_BINDINGS = ['PageDown', 'PageUp'] as const
 
+function canonical(key: string): string {
+  return key.toLowerCase().split('+').map(part => part.trim()
+    .replace(/^(commandorcontrol|cmdorctrl|control)$/, 'ctrl')
+    .replace(/^option$/, 'alt')).sort().join('+')
+}
+
+const reserved = new Set([...CLICKER_BINDINGS.map(canonical),
+  ...Array.from({ length: 9 }, (_, i) => canonical(`Ctrl+Alt+${i + 1}`))])
+
+export function validateBindings(bindings: Record<HotkeyCommand, string>): void {
+  const seen = new Set<string>()
+  for (const key of Object.values(bindings)) {
+    const normalized = canonical(key)
+    if (reserved.has(normalized)) throw new Error(`${key} is reserved for the clicker or cue jumps.`)
+    if (seen.has(normalized)) throw new Error(`${key} is already assigned.`)
+    seen.add(normalized)
+  }
+}
+
 export class HotkeyManager {
   private clickerActive = false
+  private clickerFailures: string[] = []
   private readonly failedAccelerators = new Set<string>()
 
   constructor(
     private readonly store: AppStore,
     private readonly controller: AppController,
+    private readonly pacing: PacingService,
   ) {}
 
   getStatus(): { failed: string[] } {
-    return { failed: [...this.failedAccelerators] }
+    return { failed: [...new Set([...this.failedAccelerators, ...this.clickerFailures])] }
   }
 
   register(): void {
@@ -33,6 +55,11 @@ export class HotkeyManager {
     const bindings = { ...DEFAULT_HOTKEYS, ...this.store.getSnapshot().hotkeyBindings }
     for (const command of Object.keys(bindings) as HotkeyCommand[]) {
       const accelerator = bindings[command]
+      // Old profiles can contain collisions. Keep their labels visible for repair.
+      if (reserved.has(canonical(accelerator))) {
+        this.failedAccelerators.add(accelerator)
+        continue
+      }
       if (accelerator) this.tryRegister(accelerator, () => this.handle(command))
     }
     for (let index = 1; index <= 9; index += 1) {
@@ -44,7 +71,6 @@ export class HotkeyManager {
   rebind(bindings: Record<HotkeyCommand, string>): void {
     this.store.patchState({ hotkeyBindings: { ...bindings } })
     this.register()
-    this.publish(false)
   }
 
   unregister(): void {
@@ -53,49 +79,53 @@ export class HotkeyManager {
     this.clickerActive = false
   }
 
-  setClickerArmed(enabled: boolean): void {
-    if (enabled === this.clickerActive) {
-      this.store.patchState({ clickerMode: enabled })
-      return
-    }
-    if (enabled) {
-      this.tryRegister('PageDown', () => this.stepScroll(1))
-      this.tryRegister('PageUp', () => this.stepScroll(-1))
-    } else {
-      for (const accelerator of CLICKER_BINDINGS) {
-        globalShortcut.unregister(accelerator)
-        this.failedAccelerators.delete(accelerator)
+  setClickerArmed(enabled: boolean): { failed: string[] } {
+    this.clickerFailures = []
+    if (enabled && !this.clickerActive) {
+      const acquired: string[] = []
+      for (const key of CLICKER_BINDINGS) {
+        if (!this.tryRegister(key, () => this.stepScroll(key === 'PageDown' ? 1 : -1))) {
+          this.clickerFailures.push(key)
+          for (const registered of acquired) globalShortcut.unregister(registered)
+          break
+        }
+        acquired.push(key)
       }
+      this.clickerActive = acquired.length === CLICKER_BINDINGS.length
+    } else if (!enabled && this.clickerActive) {
+      for (const key of CLICKER_BINDINGS) globalShortcut.unregister(key)
+      this.clickerActive = false
     }
-    this.clickerActive = enabled
-    this.store.patchState({ clickerMode: enabled })
-    this.publish(false)
+    if (this.store.getSnapshot().clickerMode !== this.clickerActive) {
+      this.store.patchState({ clickerMode: this.clickerActive })
+    }
+    const status = this.getStatus()
+    sendControlsEvent('hotkeys:statusChanged', status)
+    broadcastSnapshot(this.store.getSnapshot())
+    return { failed: this.clickerFailures }
   }
 
-  private tryRegister(accelerator: string, callback: () => void): void {
-    if (!accelerator) {
-      this.failedAccelerators.add('(empty)')
-      return
-    }
+  private tryRegister(accelerator: string, callback: () => void): boolean {
     try {
-      if (globalShortcut.register(accelerator, callback)) this.failedAccelerators.delete(accelerator)
-      else this.failedAccelerators.add(accelerator)
+      if (globalShortcut.register(accelerator, callback)) return true
     } catch {
-      this.failedAccelerators.add(accelerator)
+      // An invalid accelerator and a key held by another app both leave no binding.
     }
+    if (!CLICKER_BINDINGS.some(key => key === accelerator)) this.failedAccelerators.add(accelerator)
+    return false
   }
 
   private handle(command: HotkeyCommand): void {
     const snapshot = this.store.getSnapshot()
     switch (command) {
       case 'play-pause':
-        this.controller.togglePlayback()
+        if (this.controller.togglePlayback().ok && !snapshot.overlayVisible) setOverlayVisible(true)
         break
       case 'speed-up':
-        this.store.patchState({ scrollSpeed: Math.min(400, snapshot.scrollSpeed + 10) })
+        this.controller.setManualSpeed(snapshot.scrollSpeed + 10)
         break
       case 'speed-down':
-        this.store.patchState({ scrollSpeed: Math.max(5, snapshot.scrollSpeed - 10) })
+        this.controller.setManualSpeed(snapshot.scrollSpeed - 10)
         break
       case 'opacity-up':
         this.store.patchState({ opacity: Math.min(1, +(snapshot.opacity + 0.05).toFixed(2)) })
@@ -117,7 +147,7 @@ export class HotkeyManager {
       }
       case 'toggle-overlay': {
         const visible = !snapshot.overlayVisible
-        this.store.patchState({ overlayVisible: visible })
+        this.controller.setOverlayVisible(visible)
         setOverlayVisible(visible)
         break
       }
@@ -128,7 +158,7 @@ export class HotkeyManager {
         this.controller.restart()
         break
     }
-    this.publish(true)
+    this.publish(command === 'next-file' || command === 'prev-file')
   }
 
   private stepScroll(direction: 1 | -1): void {
@@ -139,10 +169,9 @@ export class HotkeyManager {
   }
 
   private jumpToCue(index: number): void {
-    const document = this.store.getActiveDocument()
-    const cue = document ? parseCues(document.content)[index] : undefined
-    if (!cue) return
-    this.controller.seek(cue.position)
+    const position = this.pacing.getGeometry()?.cuePositions[index]
+    if (position === undefined) return
+    this.controller.seek(position)
     this.publish(false)
   }
 

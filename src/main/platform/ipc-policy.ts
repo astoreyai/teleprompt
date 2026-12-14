@@ -24,6 +24,7 @@ export const IPC_POLICY = {
   'preferences:export': { roles: CONTROLS },
   'preferences:import': { roles: CONTROLS },
   'preferences:about': { roles: CONTROLS },
+  'windows:arrange': { roles: CONTROLS },
   'overlay:setVisible': { roles: CONTROLS },
   'overlay:reportGeometry': { roles: OVERLAY },
   'overlay:dragStart': { roles: OVERLAY },

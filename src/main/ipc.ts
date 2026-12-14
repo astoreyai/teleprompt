@@ -10,13 +10,14 @@ import type { DocumentImportService } from './documents/import-service.js'
 import { saveTextAtomically } from './files/atomic-write.js'
 import { supportedExtensions } from './files/file-policy.js'
 import { readBoundedRegularFile } from './files/safe-reader.js'
-import type { HotkeyManager } from './hotkeys.js'
+import { validateBindings, type HotkeyManager } from './hotkeys.js'
 import type { PacingService } from './pacing.js'
 import { presentationCapability } from './presentation.js'
 import { authorizeIpc, IPC_POLICY, type IpcChannel } from './platform/ipc-policy.js'
 import { projectOverlaySnapshot } from './platform/overlay-projection.js'
 import {
   applyOverlayEffects,
+  arrangeWindows,
   broadcastActiveDocument,
   broadcastSnapshot,
   focusControls,
@@ -91,7 +92,7 @@ export function registerIpc(dependencies: IpcDependencies): void {
         hasStartupIssues: dependencies.store.getIssues().length > 0,
       }
     }
-    return { snapshot, activeDocument, storageStatus: dependencies.store.getStorageStatus(), startupIssues: dependencies.store.getIssues(), unresolvedDocuments: dependencies.store.getUnresolvedDocuments() }
+    return { snapshot, activeDocument, geometry: dependencies.pacing.getGeometry(), storageStatus: dependencies.store.getStorageStatus(), startupIssues: dependencies.store.getIssues(), unresolvedDocuments: dependencies.store.getUnresolvedDocuments() }
   })
 
   secureHandle('documents:open', dependencies, async () => {
@@ -167,7 +168,9 @@ export function registerIpc(dependencies: IpcDependencies): void {
   })
 
   secureHandle('playback:toggle', dependencies, () => {
+    const hidden = !dependencies.store.getSnapshot().overlayVisible
     const result = dependencies.controller.togglePlayback()
+    if (result.ok && hidden) setOverlayVisible(true)
     broadcastSnapshot(dependencies.store.getSnapshot())
     return result
   })
@@ -254,11 +257,10 @@ export function registerIpc(dependencies: IpcDependencies): void {
       const record = requireRecord(raw)
       if (record.version !== 1) return { ok: false, error: 'unsupported preference version' }
       const patch = sanitizePreferencePatch(record.preferences)
-      applyPreferences(dependencies, patch)
       const bindings = sanitizeHotkeys(record.hotkeyBindings)
+      if (record.hotkeyBindings !== undefined && !bindings) throw new Error('Invalid hotkey bindings')
+      applyPreferences(dependencies, patch)
       if (bindings) dependencies.hotkeys.rebind(bindings)
-      applyOverlayEffects()
-      broadcastSnapshot(dependencies.store.getSnapshot())
       return { ok: true }
     } catch (error) {
       return { ok: false, error: formatError(error) }
@@ -272,9 +274,14 @@ export function registerIpc(dependencies: IpcDependencies): void {
     storePath: dependencies.store.getStorePath(),
   }))
 
+  secureHandle('windows:arrange', dependencies, () => {
+    arrangeWindows()
+    broadcastSnapshot(dependencies.store.getSnapshot())
+  })
+
   secureHandle('overlay:setVisible', dependencies, (_event, raw) => {
     const visible = requireBoolean(raw)
-    dependencies.store.patchState({ overlayVisible: visible })
+    dependencies.controller.setOverlayVisible(visible)
     setOverlayVisible(visible)
     broadcastSnapshot(dependencies.store.getSnapshot())
   })
@@ -282,7 +289,8 @@ export function registerIpc(dependencies: IpcDependencies): void {
   secureHandle('overlay:reportGeometry', dependencies, (_event, raw) => {
     const geometry = requireGeometry(raw)
     const changed = dependencies.pacing.setGeometry(geometry)
-    sendOverlayGeometry(dependencies.pacing.getGeometry())
+    const current = dependencies.pacing.getGeometry()
+    if (current) sendOverlayGeometry(current)
     if (changed) broadcastSnapshot(dependencies.store.getSnapshot())
   })
 
@@ -368,7 +376,7 @@ export function registerIpc(dependencies: IpcDependencies): void {
   secureHandle('controls:focus', dependencies, () => focusControls())
 
   secureHandle('clicker:setArmed', dependencies, (_event, raw) => {
-    dependencies.hotkeys.setClickerArmed(requireBoolean(raw))
+    return dependencies.hotkeys.setClickerArmed(requireBoolean(raw))
   })
 
   secureHandle('presentation:setArmed', dependencies, (_event, raw) => {
@@ -472,8 +480,14 @@ async function importOne(dependencies: IpcDependencies, path: string) {
 
 function applyPreferences(dependencies: IpcDependencies, patch: PreferencePatch): ReturnType<AppStore['getSnapshot']> {
   const before = dependencies.store.getSnapshot()
-  dependencies.store.patchState(patch)
-  dependencies.pacing.applyTarget()
+  if (patch.scrollSpeed !== undefined && !patch.targetMode) {
+    const { scrollSpeed, ...remaining } = patch
+    if (Object.keys(remaining).length) dependencies.store.patchState(remaining)
+    dependencies.controller.setManualSpeed(scrollSpeed)
+  } else {
+    dependencies.store.patchState(patch)
+    dependencies.pacing.applyTarget()
+  }
   if (patch.aboveFullscreen !== undefined && patch.aboveFullscreen !== before.aboveFullscreen) {
     recreateOverlay()
   }
@@ -545,7 +559,10 @@ function requireGeometry(raw: unknown): OverlayGeometry {
     documentId: requireId(request.documentId),
     revision: requireInteger(request.revision, 0, Number.MAX_SAFE_INTEGER),
     bannerMode: requireBoolean(request.bannerMode),
-    textH: requireInteger(request.textH, 0, 1_000_000),
+    cuePositions: Array.isArray(request.cuePositions)
+      ? request.cuePositions.slice(0, 1000).map(value => requireNumber(value, 0, 1))
+      : [],
+    textH: requireInteger(request.textH, 0, 100_000_000),
     viewportH: requireInteger(request.viewportH, 0, 100_000),
   }
 }
@@ -577,7 +594,7 @@ function sanitizeHotkeys(raw: unknown): Record<HotkeyCommand, string> | null {
     }
     result[command] = accelerator
   }
-  if (new Set(Object.values(result)).size !== Object.values(result).length) return null
+  validateBindings(result)
   return result
 }
 

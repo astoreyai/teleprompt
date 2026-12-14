@@ -54,13 +54,19 @@ export function HotkeysPanel({
       setHint(`${prettyAccelerator(accelerator)} is already assigned.`)
       return
     }
-    await onUpdate(next)
+    try {
+      await onUpdate(next)
+    } catch (error) {
+      setHint(error instanceof Error ? error.message : 'Could not assign shortcut')
+      setEditing(null)
+      return
+    }
     setEditing(null)
     setHint(null)
   }
 
   return (
-    <Panel title="Hotkeys" defaultCollapsed>
+    <Panel title="Hotkeys">
       {failed.length > 0 && (
         <div className="inline-error" role="status">
           {failed.length} shortcut{failed.length === 1 ? '' : 's'} could not register: {' '}
@@ -120,7 +126,7 @@ export function HotkeysPanel({
         })}
       </div>
       {hint && <p className="form-hint" role="status">{hint}</p>}
-      <p className="form-hint">Ctrl+Alt+1–9 jumps to cues. Page Up/Down is reserved while clicker mode is armed.</p>
+      <p className="form-hint">Ctrl+Alt+1–9 jumps to cues. Page Up/Down is reserved for the clicker.</p>
       <button type="button" className="btn btn--ghost" onClick={() => void onUpdate({ ...DEFAULT_HOTKEYS })}>
         Reset all shortcuts
       </button>
