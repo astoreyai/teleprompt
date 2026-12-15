@@ -135,7 +135,18 @@ test('native preference import recalculates pacing and recreates the overlay', a
     native('xdotool', 'key', '--clearmodifiers', 'Return')
     await controls.waitForTimeout(300)
     native('xdotool', 'key', '--clearmodifiers', 'Return')
-    expect(await imported).toEqual({ ok: true })
+    // A native dialog that never returns would otherwise run to the test timeout with nothing to show
+    // for it: page screenshots cannot see a native dialog, so attach the whole screen.
+    const settled = await Promise.race([imported, new Promise<'pending'>((resolve) => setTimeout(() => resolve('pending'), 15_000))])
+    if (settled === 'pending') {
+      const screen = test.info().outputPath('screen-when-import-hung.png')
+      // Without ImageMagick the assertion below still reports the hang.
+      try {
+        execFileSync('import', ['-window', 'root', screen])
+        await test.info().attach('screen-when-import-hung', { path: screen, contentType: 'image/png' })
+      } catch { /* no capture tool */ }
+    }
+    expect(settled).toEqual({ ok: true })
     await expect.poll(() => overlay.isClosed()).toBe(true)
     const replacement = await recoveredSurface(application, 'overlay')
     await expect(replacement.locator('.overlay__text')).toContainText('Teleprompt')

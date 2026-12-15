@@ -39,7 +39,7 @@ jobs:
       - name: Install Linux runtime libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y dbus-daemon xdg-desktop-portal-gtk xvfb xclip xdotool x11-utils libgtk-3-0 libnss3 libxss1 libxtst6 libasound2t64 libgbm1 libdrm2 libatspi2.0-0
+          sudo apt-get install -y dbus-daemon xdg-desktop-portal-gtk xvfb xclip xdotool x11-utils imagemagick libgtk-3-0 libnss3 libxss1 libxtst6 libasound2t64 libgbm1 libdrm2 libatspi2.0-0
 
       - name: Install locked dependencies
         run: npm ci
@@ -167,6 +167,18 @@ jobs:
               exit 1
             fi
           fi
+
+      - name: Upload failed-test evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: teleprompt-failed-tests-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            test-results/runtime/**/*.png
+            test-results/runtime/**/error-context.md
+            test-results/runtime/**/trace.zip
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload verification reports
         if: always()
