@@ -1,4 +1,4 @@
-import { chromium, expect, test } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -189,5 +189,25 @@ test('an opaque overlay is reported, becomes see-through on retry, and opacity f
     compositor?.kill()
     await stop(application).catch(() => undefined)
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+test('the Quit button and Ctrl+Q each end the app cleanly', async () => {
+  for (const quit of [
+    (controls: Page) => controls.getByRole('button', { name: 'Quit', exact: true }).click(),
+    (controls: Page) => controls.keyboard.press('Control+q'),
+  ]) {
+    const directory = await mkdtemp(join(tmpdir(), 'teleprompt-e2e-quit-'))
+    const application = await launch(directory)
+    try {
+      const controls = await surface(application, 'controls')
+      await surface(application, 'overlay')
+      await controls.locator('.transport').waitFor()
+      await quit(controls).catch(() => undefined)
+      await expect.poll(() => application.process.exitCode, { timeout: 10_000 }).toBe(0)
+    } finally {
+      await stop(application)
+      await rm(directory, { recursive: true, force: true })
+    }
   }
 })

@@ -360,6 +360,9 @@ export function registerIpc(dependencies: IpcDependencies): void {
 
   secureHandle('controls:focus', dependencies, () => focusControls())
 
+  // Deferred so the reply is sent before the quit starts draining IPC.
+  secureHandle('app:quit', dependencies, () => { setImmediate(() => app.quit()) })
+
   secureHandle('clicker:setArmed', dependencies, (_event, raw) => {
     return dependencies.hotkeys.setClickerArmed(requireBoolean(raw))
   })

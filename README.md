@@ -43,6 +43,10 @@ Playlist changes are committed to private metadata with a backup. Settings are s
 
 Source documents are re-read through the same bounded importer. Old recovered scripts restore from their matching draft. Removing or reloading a recovered item preserves its old draft bytes on disk. Playback, clicker arming, and presentation arming always restart off.
 
+## Quitting
+
+Use the Quit button in the Controls header, or Ctrl+Q while Controls is focused. Closing the Controls window keeps Teleprompt running if the overlay is visible (the overlay's gear button reopens Controls) and quits it if the overlay is hidden.
+
 ## Release qualification
 
 Version 1.1.1 fixes imported playback and overlay settings, surfaces capability initialization errors, and updates security dependencies. See [the qualification record](docs/PRODUCTION_READINESS.md) for executed tests and remaining native desktop checks. Teleprompt runs directly on Linux; Docker is not required.

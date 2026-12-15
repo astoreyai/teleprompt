@@ -35,6 +35,7 @@ export const IPC_POLICY = {
   'overlay:resizeUpdate': { roles: OVERLAY },
   'overlay:resizeEnd': { roles: OVERLAY },
   'controls:focus': { roles: OVERLAY },
+  'app:quit': { roles: CONTROLS },
   'clicker:setArmed': { roles: CONTROLS },
   'presentation:setArmed': { roles: CONTROLS },
   'presentation:status': { roles: CONTROLS },

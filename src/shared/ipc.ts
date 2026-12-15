@@ -91,6 +91,7 @@ export type ControlsApi = {
   setOverlayVisible(visible: boolean): Promise<void>
   recreateOverlay(): Promise<void>
   onOverlayOpaque(callback: (opaque: boolean) => void): () => void
+  quit(): Promise<void>
   arrangeWindows(): Promise<void>
   setClickerArmed(enabled: boolean): Promise<{ failed: string[] }>
   onHotkeyStatus(callback: (status: { failed: string[] }) => void): () => void

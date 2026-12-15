@@ -82,6 +82,7 @@ if (surface === 'controls') {
     setOverlayVisible: (visible) => ipcRenderer.invoke('overlay:setVisible', visible),
     recreateOverlay: () => ipcRenderer.invoke('overlay:recreate'),
     onOverlayOpaque: (callback) => on<boolean>('overlay:opaque', callback),
+    quit: () => ipcRenderer.invoke('app:quit'),
     arrangeWindows: () => ipcRenderer.invoke('windows:arrange'),
     onHotkeyStatus: callback => on<{ failed: string[] }>('hotkeys:statusChanged', callback),
     setClickerArmed: (enabled) => ipcRenderer.invoke('clicker:setArmed', enabled),

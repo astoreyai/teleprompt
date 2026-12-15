@@ -6,6 +6,7 @@
 - Apply overlay opacity in the renderer. Electron's window opacity does nothing on Linux, so the slider had no effect. The floor is now 20%, and a fainter saved value resets to the default with a notice.
 - Bundle OpenDyslexic Bold (SIL OFL 1.1) so that font choice works without a system install.
 - Quit when Controls is closed while the overlay is hidden, instead of leaving a process with no window.
+- Add a Quit button to the Controls header and a Ctrl+Q shortcut in the Controls window.
 - Remove the stock Electron menu from packaged builds.
 - Controls: name the two transparency sliders, show manual speed in WPM, remove the duplicate overlay toggle from the pacing column, label the preview as source text when the overlay renders Markdown, and raise the smallest labels to 12px.
 - Test transparency in the packaged suite with a synthetic compositor selection.

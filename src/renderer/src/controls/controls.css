@@ -953,6 +953,11 @@ summary {
   color: var(--muted);
   font-size: 12px;
 }
+.quit {
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
 .sidebar {
   overflow: auto;
   min-width: 0;

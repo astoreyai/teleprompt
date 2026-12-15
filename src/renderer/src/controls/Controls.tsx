@@ -29,6 +29,13 @@ export function Controls() {
     query.addEventListener('change', change)
     return () => query.removeEventListener('change', change)
   }, [])
+  useEffect(() => {
+    const quitOnCtrlQ = (event: KeyboardEvent) => {
+      if (event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'q') void window.controlsApi.quit()
+    }
+    window.addEventListener('keydown', quitOnCtrlQ)
+    return () => window.removeEventListener('keydown', quitOnCtrlQ)
+  }, [])
   const [closing, setClosing] = useState(false)
   const [unresolvedDocuments, setUnresolvedDocuments] = useState<Array<Omit<DocumentMeta, 'saveMode'>>>([])
   const [startupIssues, setStartupIssues] = useState<string[]>([])
@@ -511,6 +518,9 @@ export function Controls() {
             </span>
             {snapshot.drivePresentation && <span className="playing">Deck armed</span>}
           </div>
+          <button type="button" className="visibility quit" title="Quit Teleprompt (Ctrl+Q)" onClick={() => void window.controlsApi.quit()}>
+            Quit
+          </button>
         </header>
         {compact ? (
           <dialog
